@@ -1209,6 +1209,22 @@ window (no form, no Add action, no editor for their surfaces).
     the next solve. Tests: an edit that fixes an issue removes its row after the pause;
     an edit that makes one adds it; solve messages survive edits.
 
+### Held: from the fourth M8.G review (owner, 2026-11-29)
+
+33. **A picked boundary shows yellow even under the cursor.** Found: during a pick, the
+    boundary under the cursor is drawn as a thick dark hover line; a click does not change
+    it, so the only sign that the click added or removed the boundary is the "N boundaries
+    picked" count. The yellow appears only once the cursor moves away. Cause: the hover
+    overlay is drawn after the selection overlay at the same depth
+    (`viewport_mpl.py`, the animated artists: selection, then hover), so it covers the
+    yellow. Wanted (owner, 2026-11-29): a selected line is yellow even while the cursor is
+    over it, so a click changes what is seen at once. Proposal: draw the hover beneath the
+    selection, slightly wider, so a picked line under the cursor shows yellow with a dark
+    rim and an unpicked one shows the dark hover alone; the same holds for parts, points,
+    nodes and elements, and outside a pick. Tests: after a click on the hovered boundary
+    the selection artists are drawn after (above) the hover artists and the boundary is
+    in the selection; a second click removes it and the hover alone remains.
+
 ### Window fixes released after the second M8.G review (owner, 2026-11-27)
 
 Each task implements the held items it names, following `docs/gui-conventions.md` (Cn
