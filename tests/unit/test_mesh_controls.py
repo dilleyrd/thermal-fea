@@ -178,6 +178,27 @@ def test_controls_do_not_leak_into_the_next_generation() -> None:
     assert generate(model, built).n_elements == plain
 
 
+@pytest.mark.parametrize("control", ["refinement", "curve size"])
+def test_quadratic_quads_after_a_size_field_was_removed(control: str) -> None:
+    """A removed size field must not stay gmsh's background mesh (owner's review,
+    2026-11-28): quadratic quads read it and gmsh crashed, and every later mesh of the
+    session came back empty ("gmsh produced no nodes")."""
+    model, built = rect_model(global_size=0.1)
+    settings = model.mesh_settings
+    plain = generate(model, built).n_nodes
+    if control == "refinement":
+        settings.refinements = [Refinement("origin", 0.02, 0.1, 0.0, 0.5)]
+    else:
+        settings.curve_sizes = {"left": 0.02}
+    assert generate(model, built).n_nodes > plain
+    settings.refinements, settings.curve_sizes = [], {}
+    settings.element_shape, settings.order = "quad", 2
+    q8 = generate(model, built)
+    assert q8.n_elements > 0 and {b.etype for b in q8.blocks} == {"Q8"}
+    settings.element_shape, settings.order = "tri", 1
+    assert generate(model, built).n_nodes == plain
+
+
 @pytest.mark.parametrize(
     ("mesh", "message"),
     [

@@ -127,7 +127,14 @@ def _apply_size_controls(gmsh: ModuleType, model: Model, built: BuiltGeometry) -
     if fields:
         combined = field.add("Min")
         field.setNumbers(combined, "FieldsList", fields)
-        field.setAsBackgroundMesh(combined)
+    else:
+        # gmsh keeps the tag of a removed background field, and a later quadratic quad
+        # mesh then reads the deleted field (an access violation that leaves the session
+        # unusable). A background field is therefore always set; the global size is the
+        # upper bound anyway (Mesh.MeshSizeMax), so this one changes no element size.
+        combined = field.add("MathEval")
+        field.setString(combined, "F", repr(float(settings.global_size)))
+    field.setAsBackgroundMesh(combined)
 
 
 def _boundary_loops(gmsh: ModuleType, dim: int, surface: int) -> list[list[int]]:
