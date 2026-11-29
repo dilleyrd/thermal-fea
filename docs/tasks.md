@@ -1151,6 +1151,28 @@ window (no form, no Add action, no editor for their surfaces).
       removed there too.
     - Every strip text that says "Ctrl+click adds or removes one" changes; C2 gains the
       rule; tests that use Ctrl+click are migrated (same behavior, plain clicks).
+29. **Isotropic/orthotropic as its own choice in the Material panel.** Found: "Isotropic"
+    is offered in the same dropdown as Constant/Table/Expression, which mixes two
+    different questions, and it is not clear in which axes the two conductivities are
+    given. How it works today (theory §2, Data §6 and RegionAssignment): the material has
+    k along its axis and k2 across it; each part that uses it gives the axis by its
+    Material angle θ, counter-clockwise from the global x axis (from r in an
+    axisymmetric model), one straight direction for the whole part. Two conductivities
+    are enough in 2D (the third, out of the plane, never enters). This is the same as
+    Fluent's orthotropic dialog with Direction 0 = (cos θ, sin θ), Direction 1 =
+    (−sin θ, cos θ) and conductivities 0 and 1, and as Kx, Ky in a body coordinate
+    system rotated by θ in Mechanical. Wanted, with a proposal for the details:
+    - A Conductivity box with a choice Isotropic / Orthotropic. Isotropic shows one
+      row "Conductivity k". Orthotropic shows "k₁ along the material axis" and "k₂
+      across it", each with its own Constant/Table/Expression, and a note "The material
+      axis is the Material angle of each part (0 = along x)". The stored data are
+      unchanged (k2 empty = isotropic); a library entry sets the choice.
+    - Density and specific heat in a second box, "Heat storage (transient analyses
+      only)".
+    - Not possible today and not part of this item: an axis that turns with the
+      position (radial and hoop conductivity in a circular part, Fluent's
+      cylindrical-orthotropic option). It would need a formula in `docs/theory.md` and a
+      Data-model entry from the owner; recorded here in case the owner wants it later.
 
 ### Window fixes released after the second M8.G review (owner, 2026-11-27)
 
