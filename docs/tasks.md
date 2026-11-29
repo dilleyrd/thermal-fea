@@ -1285,7 +1285,7 @@ The owner released held items 26–32 ("implement those changes and update the
 walkthrough"), then restarts the review. Same rules as the M11.66–M11.79 block: documents
 last; GUI tests (offscreen) of each behavior, plus the whole suite.
 
-- [ ] **M11.80 [B] The mouse wheel.** Held item 30 as convention C14: one application-wide
+- [x] **M11.80 [B] The mouse wheel.** Held item 30 as convention C14: one application-wide
   event filter; a closed dropdown and an unfocused spin box or slider pass the wheel to
   the panel; an open list and a focused spin box or slider take it. Depends on M11.79.
 - [ ] **M11.81 [C] Click adds or removes.** Held items 28 and 27 with C2: during a pick of

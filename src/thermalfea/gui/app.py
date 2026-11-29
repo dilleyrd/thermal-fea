@@ -35,6 +35,7 @@ from thermalfea.gui.tree import ModelTree
 from thermalfea.gui.tree_issues import attach_tree_issues
 from thermalfea.gui.units_tools import UnitsController, attach_units
 from thermalfea.gui.viewport_mpl import MplSceneView, attach_viewport
+from thermalfea.gui.wheel import install_wheel_guard
 from thermalfea.gui.worker import JOIN_TIMEOUT_MS, SerialWorker
 
 ORGANIZATION = "ThermalFEA"
@@ -60,6 +61,7 @@ def create_app(argv: list[str] | None = None) -> QApplication:
         app = QApplication(list(sys.argv if argv is None else argv))
     QCoreApplication.setOrganizationName(ORGANIZATION)
     QCoreApplication.setApplicationName(APPLICATION)
+    install_wheel_guard(app)  # C14: the wheel scrolls the panel, not a closed field
     return app  # type: ignore[return-value]
 
 
