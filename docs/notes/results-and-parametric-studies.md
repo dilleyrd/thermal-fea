@@ -76,7 +76,14 @@ What already supports it (no change needed):
 Points to keep in mind if this direction is followed (not planned):
 
 - The window shows one case at a time; comparing cases on screen means opening each file.
-- Results attach only after Generate mesh on opening, which costs a mesh per case.
+- Results attach only after Generate mesh on opening, which costs a mesh per case. This is
+  a rule of the window, not missing data: the `.tfea` file holds no mesh, and the window
+  attaches results only when it has a current mesh of its own (`_attach_pending` waits for
+  `can_solve`), but the results file holds the mesh it was solved on and the contours,
+  probes and paths are drawn from that stored mesh (`results.mesh`). The regenerated mesh
+  is not compared with the stored one; only the model is (`results_match`). An option,
+  not planned: attach on opening and show the stored mesh, generating a mesh only when the
+  user wants to solve again.
 - The standing "no scripting features" rule (`docs/CONTINUE.md` §1) concerns building
   scripting features into the product; agent-written scripts that use the existing `api`
   do not conflict with it, but any new API convenience they would want does.
