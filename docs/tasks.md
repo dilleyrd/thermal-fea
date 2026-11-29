@@ -1121,6 +1121,19 @@ window (no form, no Add action, no editor for their surfaces).
       model, yellow when they are out of date).
     - Rewrite C13 and every page that describes the warning marks (walkthrough, getting
       started, session page).
+27. **Say what a selection is when one is created from a panel.** Found: the strip that
+    opens from the crosshair of a "Boundary or point" field (a Fixed Temperature here)
+    says only "Click the boundaries of the new selection in the view ...", and its button
+    reads "Create and use"; a new user may not see that a selection is being defined to
+    hold the load's boundaries. Wanted: an explanation in the strip and the button text
+    "Create selection". Proposal: first line "The boundaries you pick are saved as a
+    selection: a named set that this load uses and that other loads can reuse.", then
+    "Click them in the view (Ctrl+click adds or removes one)."; the noun follows the
+    panel (this load, this part, this contact, this stream) and the entity word follows
+    the field (boundaries, points, parts). The list fields (stream walls, mesh tables),
+    whose button reads "Create and add" today, get "Create selection" too. The strip
+    shown by Edit (button "Save") is unchanged. Update the tests and pages that quote
+    "Create and use" (walkthrough, getting started, session page).
 
 ### Window fixes released after the second M8.G review (owner, 2026-11-27)
 
