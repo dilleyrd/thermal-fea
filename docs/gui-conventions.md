@@ -42,6 +42,17 @@ probe and the geometry tool dialogs.
   A field that accepts points or boundaries (Fixed Temperature) starts in Boundary.
 - **Enter confirms, Esc cancels**, besides the strip's buttons. Cancel changes nothing.
 - The probe's strip reads "Click to read values · Esc to stop".
+- **A click adds or removes** (owner, 2026-11-28). In a pick of several entities (the
+  selection field's New and Edit, the Selections panel's Add and Remove, a stream's path,
+  the nodal history's nodes, the list fields) a click on an entity that is not picked adds
+  it and a click on a picked one removes it; a click on empty space changes nothing; a
+  drag box adds everything inside it. A pick of one entity (the probe, a path plot's ends,
+  the geometry tool dialogs) keeps "a click chooses it". Outside a pick (browsing in the
+  toolbar's Boundary/Part/Node mode) a click selects only the clicked entity. There is no
+  Ctrl+click anywhere.
+- A strip that creates a selection says what a selection is ("The boundaries you pick are
+  saved as a selection: a named set that this load uses and that other loads can
+  reuse.") and its button reads "Create selection".
 
 ## C3. Result displays are saved tree items
 
@@ -88,8 +99,9 @@ description. Today's bold-label headings (Mesh, network) become boxes.
 - An optional formula field names its empty mode by its meaning instead of "None":
   "Isotropic", "From network", "Use correlation".
 - A required formula field starts in Constant, never in an empty mode.
-- So the meaning of empty is never put in a label: the Material panel's field becomes
-  "Conductivity (across axis)" with the empty mode "Isotropic" (owner, decision E).
+- So the meaning of empty is never put in a label. A choice that changes which fields
+  exist is its own control, not an empty mode: the Material panel asks Isotropic or
+  Orthotropic, then shows one conductivity or two (owner, 2026-11-28; replaces decision E).
 
 ## C8. Readable choices
 
@@ -146,8 +158,29 @@ for an error that belongs to no single field.
   - Material, loads, contact, Initial Condition, Results: nothing collapsed. Tables are
     not split.
 
-## C13. Problems marked in the tree
+## C13. The to-do checklist in the tree
 
-A tree item that Validate would complain about carries a small warning mark, updated as
-the model is edited (a load with no selection, a part with no material, a material with a
-property not set). Its tooltip gives the message.
+Replaces the warning marks (owner, 2026-11-28, after the third review). A narrow column
+of dots after the tree items works as a checklist of what a solve needs:
+
+- A **yellow hollow dot** marks a step still to do, a **green filled dot** a step done.
+  The steps: Geometry (built and current), Parts (every part has a material), Mesh
+  (generated and current), Loads & Boundary Conditions (something sets the temperature
+  level), Initial Condition (transient analyses only; green from the start), Results
+  (green when the results match the model, yellow when there are none or they are out of
+  date). Other items have no dot.
+- A **red dot** marks a mistake on one of the user's own items (a load with an empty
+  selection, a material with a property not set), on that item only, never on a section.
+- Each dot's tooltip says what is still to do or what is wrong ("2 parts have no
+  material").
+- Validate lists every unfinished step at once ("To do: build the geometry; generate the
+  mesh"), then the mistakes.
+- The Issues list is refreshed by the same validation after each edit, so the tree and
+  the list never disagree; a solve's own messages stay until the next solve.
+
+## C14. The mouse wheel
+
+The wheel never changes a field the user has not opened. Over a closed dropdown, or a
+spin box or slider without the keyboard focus, the wheel scrolls the panel. An open
+dropdown list, and a spin box or slider the user has clicked into, take the wheel. The
+view (zoom), the tree, tables and lists keep their wheel.
