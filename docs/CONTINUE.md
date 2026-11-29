@@ -311,6 +311,14 @@ After all of them: M11.6, the release review, which depends on M11.7–M11.16.
     "friction4", documents "session4/...").
   - **Pick up here:** the owner's fourth look at the walkthrough (M8.G); then M11.6, the
     release review. Window findings become new tasks that follow `docs/gui-conventions.md`.
+  - **Fourth look so far (2026-11-29):** held item 33 (a picked boundary shows yellow under
+    the cursor; proposal accepted, build after the review). The session page is version 5
+    (steps split into action, "what you see" list and asides). A discussion of results
+    files and parametric studies is recorded in
+    `docs/notes/results-and-parametric-studies.md`; **no change is planned from it** (the
+    owner prefers agent-written scripts for parametric runs and the window for
+    post-processing). It also records a walkthrough error in step 1.9 (c): results of an
+    untitled model are not saved beside it by Save As.
 - **GUI identity, M11.49–M11.64 (owner's decisions D1–D8, 2026-11-24): built.**
   - **What it is:** the owner decided on the proposal
     (https://claude.ai/artifact/RGQmdWAkgsREaaEwPiMgWq, private):
