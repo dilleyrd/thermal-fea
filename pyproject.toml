@@ -10,7 +10,8 @@ requires-python = ">=3.11"
 dependencies = [
     "numpy",
     "scipy",
-    "gmsh",
+    # pinned: a script and the window must mesh a model identically (M11.86)
+    "gmsh==4.15.2",
     "PySide6",
     "matplotlib",
     "h5py",

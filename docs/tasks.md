@@ -1323,6 +1323,27 @@ last; GUI tests (offscreen) of each behavior, plus the whole suite.
   §13 and the HTML session page (a new version of artifact AVKWHDY1Pa6YZ22go6weAH with a
   fresh log). Then the owner's fourth look (M8.G). Depends on M11.84.
 
+### Safeguards for results made outside the window (owner, 2026-11-29)
+
+The owner plans to have models built and solved by agent-written scripts and to open them in
+the window for post-processing (`docs/notes/results-and-parametric-studies.md`). The window
+regenerates the mesh on opening and attaches the results file when the models match; the
+mesh was never compared. The owner asked for the two safeguards that close that gap.
+
+- [x] **M11.86 [A] Pin gmsh.** `pyproject.toml` requires `gmsh==4.15.2` (the installed
+  version), so a script and the window mesh with the same gmsh. Test: the installed gmsh
+  version equals the pinned one.
+- [ ] **M11.87 [B] Check the mesh before attaching results.** When a results file found
+  beside an opened model is about to be attached (`FileController._attach_pending`), the
+  window's mesh is compared with the mesh stored in the results file: same dimension, same
+  node count and coordinates (largest difference at most 1e-9 times the diagonal of the
+  nodes' bounding box), same element
+  blocks (type and connectivity). If they differ, the results are not attached, the
+  status bar says "results file <name> was solved on a different mesh (<n> nodes, this
+  mesh <m>); not attached", and the same text is logged as a warning. Tests: matching
+  meshes attach as before; a different element size refuses with the message; a moved
+  node refuses; the existing reattach tests pass unchanged. Depends on M11.86.
+
 - [ ] **M11.6 [C] Release review.** Check every item of Plan §6; resolve or document every
   entry in `docs/OPEN_QUESTIONS.md`. Version 1 excludes the held features M9 and M10.2 and
   their cases V-22a–d, V-23, V-24 and V-36 (owner, 2026-11-22, Q29.15); the guide's
