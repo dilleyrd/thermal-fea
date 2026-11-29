@@ -300,10 +300,17 @@ After all of them: M11.6, the release review, which depends on M11.7–M11.16.
   - The guide pages, the examples' guides and `docs/data-model.md` §13 were brought up to
     date by M11.79. The oil-cooler window screenshots (`examples/oil_cooler/img/gui-*.png`)
     have no script and still show the earlier panels.
-  - **Pick up here:** the owner's third look at the walkthrough
-    (`docs/gui-walkthrough.md`, M8.G), building V-10 and V-17 in the redesigned window;
-    then M11.6, the release review. Window findings from that look become new tasks that
-    follow `docs/gui-conventions.md`.
+  - The owner's third look (2026-11-28) gave held items 26-32, built as M11.80-M11.85: the
+    mouse wheel rule (C14), clicks that add or remove while picking (no Ctrl+click) and
+    "Create selection", the Isotropic/Orthotropic choice in the Material panel (replacing
+    the "(across axis)" field above), Mesh > Clear mesh, and the to-do checklist dots in
+    the tree (C13, `gui/checklist.py`) with Validate listing every step and the Issues
+    list refreshing after edits. A gmsh crash (quadratic quads after a removed size field)
+    was fixed on the way. The walkthrough is in its fourth version; the session page is
+    version 4 of https://claude.ai/artifact/AVKWHDY1Pa6YZ22go6weAH (collection
+    "friction4", documents "session4/...").
+  - **Pick up here:** the owner's fourth look at the walkthrough (M8.G); then M11.6, the
+    release review. Window findings become new tasks that follow `docs/gui-conventions.md`.
 - **GUI identity, M11.49–M11.64 (owner's decisions D1–D8, 2026-11-24): built.**
   - **What it is:** the owner decided on the proposal
     (https://claude.ai/artifact/RGQmdWAkgsREaaEwPiMgWq, private):
