@@ -2,8 +2,9 @@
 
 :class:`MeshController` has one entry point, :meth:`MeshController.generate`. It is
 synchronous for now (a later task moves it to a worker thread). :func:`attach_mesh_tools`
-adds the action ``mesh.generate`` ("Generate mesh") to the Mesh menu; it is enabled only when
-a current built geometry exists.
+adds the actions ``mesh.generate`` ("Generate mesh") and ``mesh.clear`` ("Clear mesh") to the
+Mesh menu; generate is enabled only when a current built geometry exists, clear only when a
+mesh exists.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from thermalfea.model.serialize import from_json, to_json
 _log = logging.getLogger(__name__)
 
 ACTION_ID = "mesh.generate"
+CLEAR_ACTION_ID = "mesh.clear"
 
 
 def can_generate(document: Document) -> bool:
@@ -48,6 +50,8 @@ class MeshController(QObject):
     ----------
     action : QAction
         The Mesh menu entry ``mesh.generate``.
+    clear_action : QAction
+        The Mesh menu entry ``mesh.clear``.
     view : SceneView or None
     worker : SerialWorker or None
         When set, meshing runs on this long-lived thread (the application sets it, the same
@@ -76,13 +80,28 @@ class MeshController(QObject):
         self.action.triggered.connect(lambda _checked=False: self.generate())
         window.actions[ACTION_ID] = self.action
         window.menus["mesh"].addAction(self.action)
+        self.clear_action = QAction("Clear mesh", window)
+        self.clear_action.triggered.connect(lambda _checked=False: self.clear())
+        window.actions[CLEAR_ACTION_ID] = self.clear_action
+        window.menus["mesh"].addAction(self.clear_action)
         document.stale_changed.connect(self.update_action)
         document.geometry_built.connect(self.update_action)
+        document.mesh_changed.connect(self.update_action)
         self.update_action()
 
     def update_action(self) -> None:
         """Enable the Mesh menu entry only when a current built geometry exists."""
         self.action.setEnabled(can_generate(self.document))
+        self.clear_action.setEnabled(self.document.mesh is not None and not self._busy)
+
+    def clear(self) -> bool:
+        """Remove the generated mesh (Mesh > Clear mesh); ``False`` when there is none."""
+        if self._busy:
+            return False
+        cleared = self.document.clear_mesh()
+        if cleared:
+            self.window.statusBar().showMessage("Mesh cleared", 5000)
+        return cleared
 
     def generate(self) -> bool:
         """Mesh the document's built geometry with its mesh settings and store the mesh.

@@ -350,6 +350,25 @@ class Document(QObject):
         self._clear_stale(None, False, True)
         self.mesh_changed.emit()
 
+    def clear_mesh(self) -> bool:
+        """Remove the generated mesh (Mesh > Clear mesh, M11.83).
+
+        The model does not change, so this is not an undo step and does not mark the
+        document modified. The mesh must be generated again and any results are marked
+        out of date, as after a rebuild of the geometry.
+
+        Returns
+        -------
+        bool
+            ``False`` when there was no mesh to remove.
+        """
+        if self.mesh is None:
+            return False
+        self.mesh = None
+        self._clear_stale(None, True, True)
+        self.mesh_changed.emit()
+        return True
+
     def set_results(self, path: Path | str, stale: bool = False) -> None:
         """Store the path of finished results.
 
