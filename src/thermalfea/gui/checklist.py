@@ -18,10 +18,11 @@ Section    Done when                                Validation codes it takes ov
 geometry   the geometry is built and current
 regions    every area has a part with a material    ``no-region``
 mesh       the mesh is generated and current
-loads      something sets the temperature level     ``no-temperature-reference``
+loads      something sets the temperature level and ``no-temperature-reference``
+           no load has an error (its red dot)
 initial    (transient only) always; its default is  --
            valid
-solution   results exist and match the model
+solution   results exist and match the model (as the Results items say "current")
 ========== ======================================== =====================================
 
 The codes in the last column are shown as the step, not again as errors; the issues
@@ -154,23 +155,49 @@ def steps(document: Document, issues: list[Issue]) -> list[Step]:
     else:
         out.append(Step("mesh", True, "Meshed"))
 
+    broken = {i.name for i in issues
+              if i.severity == "error" and i.kind in ("bc", "boundary condition")}
     if "no-temperature-reference" in codes:
         out.append(Step("loads", False, "Add a load that sets the temperature level (a "
                                         "fixed temperature, convection, radiation or a "
                                         "stream)"))
+    elif broken:  # a load with a mistake does not count as done (red dot on the load)
+        out.append(Step("loads", False, "Fix " + _plural(len(broken), "load", "loads")
+                        + " marked in red"))
     else:
         out.append(Step("loads", True, "The temperature level is set"))
 
     if model.solution.kind == "transient":
         out.append(Step("initial", True, "Set (transient analysis)"))
 
-    if document.results_path is None:
+    current = results_current(document)
+    if current is None:
         out.append(Step("solution", False, "Solve"))
-    elif document.results_stale:
+    elif not current:
         out.append(Step("solution", False, "Solve again: the results are out of date"))
     else:
         out.append(Step("solution", True, "The results match the model"))
     return out
+
+
+def results_current(document: Document) -> bool | None:
+    """``None`` without readable results; else whether they match the model.
+
+    Uses the one definition of "current" of the Results items
+    (:func:`~thermalfea.gui.results_tools.result_status`: the stored model equals the
+    document's, so an undo back to the solved model makes them current again). A file
+    without a stored model falls back to the document's ``results_stale`` flag.
+    """
+    from thermalfea.gui.results_tools import result_status  # imports the GUI stack
+
+    if document.results_path is None:
+        return None
+    status = result_status(document)
+    if not status.available:
+        return None
+    if status.current is None:
+        return not document.results_stale
+    return bool(status.current)
 
 
 def todo_text(found: list[Step]) -> str:

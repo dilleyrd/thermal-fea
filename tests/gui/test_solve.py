@@ -247,22 +247,25 @@ def test_validate_fills_the_issue_list_and_activate_selects_the_object(window) -
     panel: IssuePanel = shell.solve.issues
     issues = shell.solve.validate()
     assert {i.code for i in issues} == {"unknown-selection", "table-range"}
-    assert panel.rowCount() == 2 and len(panel.issues) == 2
+    # M11.84/85: the broken load keeps the Loads step to do, listed first
+    assert [s.key for s in panel.todo] == ["loads"]
+    e, w = 1, 2  # the rows of the error and the warning
+    assert panel.rowCount() == 3 and len(panel.issues) == 2
     assert [i.severity for i in panel.issues] == ["error", "warning"]  # errors first
-    assert panel.item(0, 0).text() == "Error" and panel.item(1, 0).text() == "Warning"
-    assert panel.item(0, 0).font().bold() and not panel.item(1, 0).font().bold()
-    assert panel.item(0, 0).foreground().color() != panel.item(1, 0).foreground().color()
-    assert "nowhere" in panel.item(0, 2).text()
+    assert panel.item(e, 0).text() == "Error" and panel.item(w, 0).text() == "Warning"
+    assert panel.item(e, 0).font().bold() and not panel.item(w, 0).font().bold()
+    assert panel.item(e, 0).foreground().color() != panel.item(w, 0).foreground().color()
+    assert "nowhere" in panel.item(e, 2).text()
 
-    assert panel.activate(0)
+    assert panel.activate(e)
     assert shell.props.current_address == ("bcs", 2)
     assert shell.props.panel.spec.title == "Convection"
     assert "lost" in shell.props.panel.title_label.text()
-    assert panel.activate(1)
+    assert panel.activate(w)
     assert shell.props.current_address == ("materials", "Copper (pure)")
     assert not panel.activate(5) and not panel.activate(-1)
     shell.props.show_object(("section", "none"))
-    panel.cellDoubleClicked.emit(0, 1)  # the double click is wired to activate
+    panel.cellDoubleClicked.emit(e, 1)  # the double click is wired to activate
     assert shell.props.current_address == ("bcs", 2)
 
 
@@ -327,6 +330,7 @@ def test_validate_action_without_geometry_lists_every_step_still_to_do(window) -
     message = window.statusBar().currentMessage()
     assert message.startswith("To do: draw the geometry")
     assert "generate the mesh" in message and "sets the temperature level" in message
+    assert "no issues" not in message  # found in M11.85: it contradicted the steps
     found = shell.solve.validate()
     assert found is not None and [i.code for i in found] == ["no-temperature-reference"]
     panel = shell.solve.issues
@@ -341,7 +345,8 @@ def test_solve_with_validation_errors_shows_the_list_and_does_not_start(window) 
     shell = make_shell(window, broken_document())
     assert not shell.solve.solve()
     assert not shell.solve.running and shell.solve.dialog is None
-    assert shell.solve.issues.rowCount() == 2
+    assert shell.solve.issues.rowCount() == 3  # the Loads step, the error, the warning
+    assert len(shell.solve.issues.issues) == 2
     assert shell.doc.results_path is None
     assert "error" in window.statusBar().currentMessage()
 

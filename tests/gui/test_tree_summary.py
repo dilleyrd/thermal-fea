@@ -69,7 +69,7 @@ def test_geometry_step_summaries() -> None:
 
 
 def test_tree_geometry_section_and_step(tree) -> None:
-    assert summary(tree, section="geometry") == "1 steps"
+    assert summary(tree, section="geometry") == "1 step"  # singular (M11.85)
     assert summary(tree, ("geometry", 0)) == "rectangle 0.6 × 0.2 m"
 
 

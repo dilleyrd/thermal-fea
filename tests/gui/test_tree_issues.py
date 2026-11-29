@@ -102,17 +102,57 @@ def test_a_complete_model_shows_the_steps_and_no_red(marks) -> None:
     assert mesh.toolTip(DOT_COLUMN).endswith(mesh.text(DOT_COLUMN))  # the summary below
 
 
-def test_the_dots_follow_the_user_actions(qtbot, doc, marks) -> None:
+def fake_results(monkeypatch, doc: Document) -> None:
+    """Results whose stored model is the model as it is now (as a solve leaves them)."""
+    import copy
+
+    from thermalfea.gui import results_tools
+    from thermalfea.model.compare import model_changes
+
+    solved = copy.deepcopy(doc.model)
+
+    def status(document):
+        changes = model_changes(solved, document.model, document.model.display_units)
+        return results_tools.ResultStatus(True, not changes, changes, [])
+
+    monkeypatch.setattr(results_tools, "result_status", status)
+    doc.set_results("results.h5")
+
+
+def test_the_dots_follow_the_user_actions(qtbot, doc, marks, monkeypatch) -> None:
     from thermalfea.meshing.mesher import generate
 
     doc.set_mesh(generate(doc.model, doc.built))
     qtbot.waitUntil(lambda: section_states(marks)["mesh"] == "done", timeout=WAIT)
-    doc.set_results("results.h5")  # results that match the model
+    fake_results(monkeypatch, doc)
     qtbot.waitUntil(lambda: section_states(marks)["solution"] == "done", timeout=WAIT)
     size = doc.model.mesh_settings.global_size
     doc.edit("Finer", lambda m: setattr(m.mesh_settings, "global_size", size / 2))
     qtbot.waitUntil(lambda: section_states(marks)["mesh"] == "todo", timeout=WAIT)
     assert section_states(marks)["solution"] == "todo"
+
+
+def test_undo_back_to_the_solved_model_makes_the_results_green(
+    qtbot, doc, marks, monkeypatch
+) -> None:
+    """Found in M11.85: the Results dot follows the Results items' "current"."""
+    fake_results(monkeypatch, doc)
+    qtbot.waitUntil(lambda: section_states(marks)["solution"] == "done", timeout=WAIT)
+    doc.edit("h", lambda m: setattr(m.bcs[0], "h", Constant(800.0)))
+    qtbot.waitUntil(lambda: section_states(marks)["solution"] == "todo", timeout=WAIT)
+    assert doc.results_stale
+    doc.undo_stack.undo()
+    qtbot.waitUntil(lambda: section_states(marks)["solution"] == "done", timeout=WAIT)
+
+
+def test_a_broken_load_keeps_the_loads_step_to_do(qtbot, doc, tree, marks) -> None:
+    """Found in M11.85: Loads was green while its only load had no selection."""
+    doc.edit("Only", lambda m: setattr(m.bcs[0], "selection", ""))
+    wait_red(qtbot, marks, 1)
+    assert section_states(marks)["loads"] == "todo"
+    assert tree.section_item("loads").toolTip(DOT_COLUMN).startswith(
+        "To do: Fix 1 load marked in red"
+    )
 
 
 def test_load_without_selection_is_red_and_fixing_it_clears_it(qtbot, doc, tree, marks) -> None:
@@ -124,7 +164,7 @@ def test_load_without_selection_is_red_and_fixing_it_clears_it(qtbot, doc, tree,
     assert tip.startswith("error: ") and "hot" in tip
     assert len(marks.issues) == 1
     assert tip.splitlines() == [f"error: {marks.issues[0].message}", item.text(DOT_COLUMN)]
-    assert marks.state_of(tree.section_item("loads")) == "done"  # never red on a section
+    assert marks.state_of(tree.section_item("loads")) == "todo"  # never red on a section
     doc.edit("Fix", lambda m: setattr(m.bcs[1], "selection", "cooled"))
     wait_red(qtbot, marks, 0)
     assert "error:" not in tree.item_for(("bcs", 1)).toolTip(DOT_COLUMN)
@@ -246,7 +286,8 @@ def test_the_issues_list_refreshes_after_edits(qtbot, window, doc) -> None:
     assert [s.key for s in panel.todo] == ["mesh"] and panel.issues == []
     doc.edit("Add", lambda m: m.bcs.append(FixedTemperature("hot", "", T=400.0)))
     qtbot.waitUntil(lambda: len(panel.issues) == 1, timeout=WAIT)
-    assert panel.rowCount() == 2 and panel.item(1, 0).text() == "Error"
+    assert [s.key for s in panel.todo] == ["mesh", "loads"]  # the broken load
+    assert panel.rowCount() == 3 and panel.item(2, 0).text() == "Error"
     doc.edit("Fix", lambda m: setattr(m.bcs[1], "selection", "cooled"))
     qtbot.waitUntil(lambda: panel.issues == [], timeout=WAIT)
     assert panel.rowCount() == 1

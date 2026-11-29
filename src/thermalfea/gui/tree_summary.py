@@ -227,7 +227,8 @@ def _section_summary(document: Document, section: str, address: tuple | None) ->
     if section == "folded":  # Contacts · Flow · Enclosures, all empty (M11.51)
         return "none"
     if section == "geometry":
-        return f"{len(model.geometry)} steps"
+        n = len(model.geometry)
+        return f"{n} step{'' if n == 1 else 's'}"
     sizes = {
         "materials": len(model.materials),
         "regions": len(model.regions),

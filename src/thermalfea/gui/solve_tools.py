@@ -297,10 +297,11 @@ class SolveController(QObject):
                 self.issues_dock.raise_()
         n_err = len(errors(listed))
         n_warn = len(listed) - n_err
-        counts = (
-            "no issues" if not listed else f"{n_err} error(s), {n_warn} warning(s)"
-        )
-        self._status(f"{todo} · Validation: {counts}" if todo else f"Validation: {counts}")
+        counts = f"{n_err} error(s), {n_warn} warning(s)"
+        if todo:  # "no issues" would contradict the steps still to do
+            self._status(f"{todo} · {counts}" if listed else todo)
+        else:
+            self._status(f"Validation: {counts}" if listed else "Validation: no issues")
         return found
 
     # ------------------------------------------------------------------- solve
