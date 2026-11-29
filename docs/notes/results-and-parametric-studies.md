@@ -84,6 +84,20 @@ Points to keep in mind if this direction is followed (not planned):
   is not compared with the stored one; only the model is (`results_match`). An option,
   not planned: attach on opening and show the stored mesh, generating a mesh only when the
   user wants to solve again.
+- **Is the regenerated mesh the solved mesh?** In practice yes. The model holds every
+  meshing input, and meshing is deterministic: on 2026-11-29 four example models
+  (v10, v06, v35, v12, and v10 quadratic) were meshed three times each in fresh processes,
+  and the nodes, element and facet connectivity were byte-identical. Two gaps: `gmsh` is
+  not pinned in `pyproject.toml`, so another environment or an upgrade may number the mesh
+  differently; and nothing checks it (only the models are compared on attach).
+- **Node-based tools:** contours, probes, path plots and the CSV export work on the stored
+  results mesh, by position. A nodal history stores positions and shows the nearest nodes
+  of the results mesh. Picking a node for it is the one place that mixes the two meshes:
+  the view shows the regenerated mesh, and the picked node number is turned into a position
+  with the results mesh's coordinates (`history_tools.points_of`). Correct while the meshes
+  are identical; with different meshes it would silently use another place. Options, not
+  planned: compare the regenerated mesh with the stored one on attach (warn or refuse), and
+  pin the `gmsh` version.
 - The standing "no scripting features" rule (`docs/CONTINUE.md` §1) concerns building
   scripting features into the product; agent-written scripts that use the existing `api`
   do not conflict with it, but any new API convenience they would want does.
