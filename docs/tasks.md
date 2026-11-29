@@ -1200,6 +1200,14 @@ window (no form, no Add action, no editor for their surfaces).
     not mark the model modified; results are marked out of date, as after Rebuild
     geometry. Tests: the command's enabled state, the view and tree after it, the undo
     stack and the modified flag unchanged, the results marked stale.
+32. **The Issues list refreshes after edits.** Found: the Issues tab keeps the messages of
+    the last Validate after the model is fixed (it still said "Fixed Temperature 1 refers
+    to unknown selection ''" once the load had a selection). Wanted (owner, 2026-11-28):
+    the list refreshes after edits. Proposal: it takes the same debounced validation the
+    tree already runs (`gui/tree_issues.py`, and item 26's checklist), so the tree and the
+    list never disagree; a solve's own messages (convergence, energy balance) stay until
+    the next solve. Tests: an edit that fixes an issue removes its row after the pause;
+    an edit that makes one adds it; solve messages survive edits.
 
 ### Window fixes released after the second M8.G review (owner, 2026-11-27)
 
