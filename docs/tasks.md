@@ -1297,7 +1297,7 @@ last; GUI tests (offscreen) of each behavior, plus the whole suite.
   with the Isotropic/Orthotropic choice, k₁/k₂ rows and the axis note; the "Heat storage"
   box. Stored data unchanged. Depends on M11.81.
 - [x] **M11.83 [A] Mesh › Clear mesh.** Held item 31. Depends on M11.82.
-- [ ] **M11.84 [C] The to-do checklist.** Held items 26 and 32 replacing C13: the dot column
+- [x] **M11.84 [C] The to-do checklist.** Held items 26 and 32 replacing C13: the dot column
   (yellow to do, green done, red a mistake on that item), Validate listing every
   unfinished step, the Issues list refreshed by the same debounced validation. Depends on
   M11.83.

@@ -62,6 +62,8 @@ from PySide6.QtWidgets import QDockWidget, QWidget
 
 from thermalfea import api
 from thermalfea.core.errors import ThermalFEAError
+from thermalfea.gui.checklist import shown_issues, todo_text, validate_document
+from thermalfea.gui.checklist import steps as checklist_steps
 from thermalfea.gui.dialogs.solve_progress import SolveProgressDialog
 from thermalfea.gui.document import Document, classify_change
 from thermalfea.gui.issues import IssuePanel
@@ -71,7 +73,7 @@ from thermalfea.gui.tree import ModelTree
 from thermalfea.gui.worker import JOIN_TIMEOUT_MS, BackgroundTask, TaskContext
 from thermalfea.meshing.node_sets import node_sets_of
 from thermalfea.model.serialize import from_json, to_json
-from thermalfea.model.validate import Issue, errors, validate
+from thermalfea.model.validate import Issue, errors
 from thermalfea.post.results import Results
 from thermalfea.solver.run import StepInfo
 
@@ -265,47 +267,40 @@ class SolveController(QObject):
 
     # -------------------------------------------------------------- validation
     def validate(self) -> list[Issue] | None:
-        """Validate the model and show the findings in the issue list.
+        """Validate the model and list every step still to do and every issue (C13).
 
-        Needs a current built geometry; without one a status message says so and ``None``
-        is returned. The mesh is passed on when it is current.
+        Validates as far as the document allows (:func:`~thermalfea.gui.checklist.findings`:
+        the full validation with a current build, else the checks that need only the
+        model), so nothing stops at the first missing step. The Issues list shows the
+        steps still to do before a solve, then the issues; the status bar sums them up.
 
         Returns
         -------
         list of Issue or None
+            The issues (a solve refuses errors); ``None`` if the validation itself failed.
         """
         document = self.document
-        if document.built is None:
-            self._status("Build the geometry before validating")
-            return None
-        if document.geometry_stale:
-            self._status("Rebuild the geometry before validating")
-            return None
-        mesh = document.mesh if not document.mesh_stale else None
         try:
-            found = validate(document.model, document.built, mesh)
+            found = validate_document(document)
         except ThermalFEAError as exc:
             _log.error("Validation failed: %s", exc)
             self.window.show_error("Validation failed", str(exc))
             return None
-        conflict = initial_condition_conflict(document)
-        if conflict is not None:
-            found = [
-                *found,
-                Issue("error", "ic_results_overwrite", conflict, "model", "initial condition"),
-            ]
+        found_steps = checklist_steps(document, found)
+        listed = shown_issues(found)
         self.last_issues = found
+        todo = todo_text(found_steps)
         if self.issues is not None:
-            self.issues.set_issues(found)
-            if found and self.issues_dock is not None:
+            self.issues.set_findings(listed, found_steps)
+            if (listed or todo) and self.issues_dock is not None:
                 self.issues_dock.show()
                 self.issues_dock.raise_()
-        n_err = len(errors(found))
-        n_warn = len(found) - n_err
-        self._status(
-            "Validation: no issues" if not found
-            else f"Validation: {n_err} error(s), {n_warn} warning(s)"
+        n_err = len(errors(listed))
+        n_warn = len(listed) - n_err
+        counts = (
+            "no issues" if not listed else f"{n_err} error(s), {n_warn} warning(s)"
         )
+        self._status(f"{todo} · Validation: {counts}" if todo else f"Validation: {counts}")
         return found
 
     # ------------------------------------------------------------------- solve

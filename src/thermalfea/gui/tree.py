@@ -161,6 +161,8 @@ class ModelTree(QTreeWidget):
         The current item changed by user action; see the module docstring.
     rebuilt()
         :meth:`rebuild` finished (the items are new objects).
+    summaries_refreshed()
+        :meth:`refresh_summaries` finished (column 1's texts and tooltips are new).
     error_occurred(str)
         An action was refused (the message says why).
     edit_requested(object)
@@ -177,12 +179,14 @@ class ModelTree(QTreeWidget):
     error_occurred = Signal(str)
     edit_requested = Signal(object)
     rebuilt = Signal()  # all items were created anew (marks on items must be applied again)
+    summaries_refreshed = Signal()  # column 1 rewritten (the checklist dots' tooltips too)
 
     def __init__(self, document: Document, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.document = document
         self.menu_executor: Callable[[QMenu, QPoint], None] = _default_menu_executor
         self._rebuilding = False
+        self._summary_visible = True
         self._expanded: dict[Any, bool] = {}
         self._actions: list[QAction] = []
         #: Providers of view objects shown under the Solution node (see :meth:`add_provider`).
@@ -213,8 +217,15 @@ class ModelTree(QTreeWidget):
         self.rebuild()
 
     def set_summary_visible(self, visible: bool) -> None:
-        """Show or hide the summary column (column 1)."""
-        self.setColumnHidden(1, not visible)
+        """Show or hide the summary texts (column 1). The column itself stays, since it
+        also holds the checklist dots (C13, M11.84)."""
+        self._summary_visible = bool(visible)
+        self.refresh_summaries()
+
+    @property
+    def summary_visible(self) -> bool:
+        """Whether the summary texts are shown (View > Summary column)."""
+        return self._summary_visible
 
     def edit(self, index: Any, trigger: Any = None, event: Any = None) -> bool:
         """Only column 0 (the name) is ever edited."""
@@ -233,6 +244,7 @@ class ModelTree(QTreeWidget):
                 ref = self.ref_of(item)
                 if ref is not None:
                     text = summary_for(self.document, ref.section, ref.address, self.providers)
+                    text = text if self._summary_visible else ""
                     item.setText(1, text)
                     item.setToolTip(1, text)
                     item.setForeground(1, brush)
@@ -244,6 +256,7 @@ class ModelTree(QTreeWidget):
         finally:
             self.blockSignals(False)
             self._rebuilding = False
+        self.summaries_refreshed.emit()
 
     def add_provider(self, provider: Any) -> None:
         """Let ``provider`` contribute objects under the Solution node and their actions.

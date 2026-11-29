@@ -1,4 +1,9 @@
-"""M11.78: problems marked in the model tree (C13)."""
+"""M11.84: the to-do checklist in the model tree (C13, held items 26 and 32).
+
+Replaces the M11.78 tests of the warning marks; each of their behaviors is kept in its new
+form (a red dot on the item instead of the triangle, the section's step instead of a mark
+on the section, the item's own icon never touched).
+"""
 
 from __future__ import annotations
 
@@ -8,9 +13,17 @@ from PySide6.QtWidgets import QTreeWidgetItem
 from thermalfea import api
 from thermalfea.core.functions import Constant
 from thermalfea.gui import icons
+from thermalfea.gui.checklist import STEP_CODES, dot_icon, steps, todo_text
 from thermalfea.gui.document import Document
+from thermalfea.gui.panels import attach_tree
+from thermalfea.gui.solve_tools import attach_solve
 from thermalfea.gui.tree import ModelTree
-from thermalfea.gui.tree_issues import DEBOUNCE_MS, TreeIssueController, attach_tree_issues
+from thermalfea.gui.tree_issues import (
+    DEBOUNCE_MS,
+    DOT_COLUMN,
+    TreeIssueController,
+    attach_tree_issues,
+)
 from thermalfea.model.bcs import Convection, FixedTemperature
 
 WAIT = 5000  # ms; every wait is bounded
@@ -44,135 +57,196 @@ def marks(doc, tree) -> TreeIssueController:
     return controller
 
 
-def marked(tree: ModelTree) -> list[QTreeWidgetItem]:
-    """The items that carry the warning mark, in tree order."""
-    key = icons.icon("warning").pixmap(16, 16).toImage()
+def red(marks: TreeIssueController) -> list[QTreeWidgetItem]:
+    """The items with a red dot, in tree order."""
     out: list[QTreeWidgetItem] = []
 
     def walk(item: QTreeWidgetItem) -> None:
-        if item.icon(0).pixmap(16, 16).toImage() == key:
+        if marks.state_of(item) == "mistake":
             out.append(item)
         for i in range(item.childCount()):
             walk(item.child(i))
 
-    for i in range(tree.topLevelItemCount()):
-        walk(tree.topLevelItem(i))
+    for i in range(marks.tree.topLevelItemCount()):
+        walk(marks.tree.topLevelItem(i))
     return out
 
 
-def wait_marked(qtbot, tree: ModelTree, count: int) -> None:
-    qtbot.waitUntil(lambda: len(marked(tree)) == count, timeout=WAIT)
+def wait_red(qtbot, marks: TreeIssueController, count: int) -> None:
+    qtbot.waitUntil(lambda: len(red(marks)) == count, timeout=WAIT)
 
 
-def test_warning_icon_is_in_the_icon_set() -> None:
-    assert "warning" in icons.ICON_NAMES
-    assert not icons.icon("warning").isNull()
-    assert not icons.icon("warning").pixmap(16, 16).isNull()
+def section_states(marks: TreeIssueController) -> dict[str, str | None]:
+    tree = marks.tree
+    keys = ("geometry", "regions", "selections", "materials", "mesh", "initial", "loads",
+            "analysis", "solution")
+    return {k: marks.state_of(tree.section_item(k)) for k in keys}
 
 
-def test_clean_model_has_no_marks(marks, tree) -> None:
-    assert marks.issues == []
-    assert marked(tree) == []
+def test_the_dots_are_three_different_icons() -> None:
+    images = [dot_icon(s).pixmap(16, 16).toImage() for s in ("todo", "done", "mistake")]
+    assert not any(i.isNull() for i in images)
+    assert images[0] != images[1] != images[2] != images[0]
+    assert "warning" in icons.ICON_NAMES  # the icon set keeps it (no longer used here)
 
 
-def test_load_without_selection_is_marked_and_fixing_it_clears_the_mark(
-    qtbot, doc, tree, marks
-) -> None:
+def test_a_complete_model_shows_the_steps_and_no_red(marks) -> None:
+    assert red(marks) == []
+    assert section_states(marks) == {
+        "geometry": "done", "regions": "done", "selections": None, "materials": None,
+        "mesh": "todo", "initial": None, "loads": "done", "analysis": None,
+        "solution": "todo",
+    }
+    mesh = marks.tree.section_item("mesh")
+    assert mesh.toolTip(DOT_COLUMN).splitlines()[0] == "To do: Generate the mesh"
+    assert mesh.toolTip(DOT_COLUMN).endswith(mesh.text(DOT_COLUMN))  # the summary below
+
+
+def test_the_dots_follow_the_user_actions(qtbot, doc, marks) -> None:
+    from thermalfea.meshing.mesher import generate
+
+    doc.set_mesh(generate(doc.model, doc.built))
+    qtbot.waitUntil(lambda: section_states(marks)["mesh"] == "done", timeout=WAIT)
+    doc.set_results("results.h5")  # results that match the model
+    qtbot.waitUntil(lambda: section_states(marks)["solution"] == "done", timeout=WAIT)
+    size = doc.model.mesh_settings.global_size
+    doc.edit("Finer", lambda m: setattr(m.mesh_settings, "global_size", size / 2))
+    qtbot.waitUntil(lambda: section_states(marks)["mesh"] == "todo", timeout=WAIT)
+    assert section_states(marks)["solution"] == "todo"
+
+
+def test_load_without_selection_is_red_and_fixing_it_clears_it(qtbot, doc, tree, marks) -> None:
     doc.edit("Add", lambda m: m.bcs.append(FixedTemperature("hot", "", T=400.0)))
-    wait_marked(qtbot, tree, 1)
+    wait_red(qtbot, marks, 1)
     item = tree.item_for(("bcs", 1))
-    assert marked(tree) == [item]
-    tip = item.toolTip(0)
-    assert tip.startswith("error: ")
-    assert "hot" in tip
+    assert red(marks) == [item]
+    tip = item.toolTip(DOT_COLUMN)
+    assert tip.startswith("error: ") and "hot" in tip
     assert len(marks.issues) == 1
-    assert tip.splitlines() == [f"error: {marks.issues[0].message}", "Fixed Temperature"]
-
+    assert tip.splitlines() == [f"error: {marks.issues[0].message}", item.text(DOT_COLUMN)]
+    assert marks.state_of(tree.section_item("loads")) == "done"  # never red on a section
     doc.edit("Fix", lambda m: setattr(m.bcs[1], "selection", "cooled"))
-    wait_marked(qtbot, tree, 0)
-    assert "error:" not in tree.item_for(("bcs", 1)).toolTip(0)
+    wait_red(qtbot, marks, 0)
+    assert "error:" not in tree.item_for(("bcs", 1)).toolTip(DOT_COLUMN)
 
 
-def test_marks_wait_for_the_debounce(qtbot, doc, tree, marks) -> None:
+def test_dots_wait_for_the_debounce(qtbot, doc, marks) -> None:
     doc.edit("Add", lambda m: m.bcs.append(FixedTemperature("hot", "", T=400.0)))
     assert marks.timer.isActive()
     assert marks.timer.interval() == DEBOUNCE_MS
-    assert marked(tree) == []
-    wait_marked(qtbot, tree, 1)
+    assert red(marks) == []
+    wait_red(qtbot, marks, 1)
 
 
-def test_part_without_material_is_marked_and_swatch_comes_back(qtbot, doc, tree, marks) -> None:
+def test_part_with_a_missing_material_is_red_and_parts_is_to_do(qtbot, doc, tree, marks) -> None:
     address = ("regions", 0)
     before = tree.item_for(address).icon(0).cacheKey()
     tooltip = tree.item_for(address).toolTip(0)
     doc.edit("Break", lambda m: setattr(m.regions[0], "material", "Unobtainium"))
-    wait_marked(qtbot, tree, 1)
+    wait_red(qtbot, marks, 1)
     item = tree.item_for(address)
-    assert marked(tree) == [item]
-    assert "Unobtainium" in item.toolTip(0)
-    assert item.toolTip(0).endswith("body -> Unobtainium")  # the tree's own tooltip, below
-
+    assert red(marks) == [item]
+    assert "Unobtainium" in item.toolTip(DOT_COLUMN)
+    assert marks.state_of(tree.section_item("regions")) == "todo"
+    assert "1 part has no material" in tree.section_item("regions").toolTip(DOT_COLUMN)
+    assert item.icon(0).cacheKey() == before  # the swatch is kept (the dot is column 1)
+    assert "error" not in item.toolTip(0) and tooltip.startswith("body -> ")
     doc.edit("Fix", lambda m: setattr(m.regions[0], "material", "Copper (pure)"))
-    wait_marked(qtbot, tree, 0)
-    item = tree.item_for(address)
-    assert item.icon(0).cacheKey() == before
-    assert item.toolTip(0) == tooltip
+    wait_red(qtbot, marks, 0)
+    assert marks.state_of(tree.section_item("regions")) == "done"
 
 
-def test_material_swatch_comes_back(qtbot, doc, tree, marks) -> None:
+def test_material_with_a_bad_property_is_red_and_keeps_its_swatch(qtbot, doc, tree, marks) -> None:
     address = ("materials", "Copper (pure)")
     before = tree.item_for(address).icon(0).cacheKey()
     doc.edit("Break", lambda m: setattr(m.materials["Copper (pure)"], "k", Constant(0.0)))
-    wait_marked(qtbot, tree, 1)
-    assert marked(tree) == [tree.item_for(address)]
-    doc.edit("Fix", lambda m: setattr(m.materials["Copper (pure)"], "k", Constant(390.0)))
-    wait_marked(qtbot, tree, 0)
+    wait_red(qtbot, marks, 1)
+    assert red(marks) == [tree.item_for(address)]
     assert tree.item_for(address).icon(0).cacheKey() == before
+    doc.edit("Fix", lambda m: setattr(m.materials["Copper (pure)"], "k", Constant(390.0)))
+    wait_red(qtbot, marks, 0)
 
 
-def test_marks_survive_a_rebuild(qtbot, doc, tree, marks) -> None:
+def test_dots_survive_a_rebuild(qtbot, doc, tree, marks) -> None:
     doc.edit("Add", lambda m: m.bcs.append(FixedTemperature("hot", "", T=400.0)))
-    wait_marked(qtbot, tree, 1)
+    wait_red(qtbot, marks, 1)
     tree.rebuild()  # new items at once, before any new validation
-    assert [tree.address_of(i) for i in marked(tree)] == [("bcs", 1)]
+    assert [tree.address_of(i) for i in red(marks)] == [("bcs", 1)]
+    assert section_states(marks)["mesh"] == "todo"
 
 
-def test_issue_without_item_marks_the_section(qtbot, doc, tree, marks) -> None:
-    doc.edit("Remove", lambda m: m.bcs.clear())  # no temperature reference: no address
-    wait_marked(qtbot, tree, 1)
-    assert marked(tree) == [tree.section_item("loads")]
-    assert "error:" in tree.section_item("loads").toolTip(0)
+def test_no_temperature_level_is_a_step_not_a_red_section(qtbot, doc, tree, marks) -> None:
+    doc.edit("Remove", lambda m: m.bcs.clear())
+    qtbot.waitUntil(lambda: section_states(marks)["loads"] == "todo", timeout=WAIT)
+    assert red(marks) == []
+    tip = tree.section_item("loads").toolTip(DOT_COLUMN)
+    assert tip.startswith("To do: Add a load that sets the temperature level")
+    assert "no-temperature-reference" in STEP_CODES
 
 
 def test_works_without_a_build(qtbot, doc, tree, marks) -> None:
     doc.built = None
     doc.edit("Add", lambda m: m.bcs.append(FixedTemperature("hot", "", T=400.0)))
-    wait_marked(qtbot, tree, 1)
-    assert marked(tree) == [tree.item_for(("bcs", 1))]
+    wait_red(qtbot, marks, 1)
+    assert red(marks) == [tree.item_for(("bcs", 1))]
+    assert section_states(marks)["geometry"] == "todo"
+    assert section_states(marks)["regions"] == "todo"
 
 
-def test_failing_validation_clears_the_marks(qtbot, doc, tree, marks, monkeypatch) -> None:
+def test_a_transient_analysis_adds_the_initial_condition_step(qtbot, doc, marks) -> None:
+    doc.edit("Transient", lambda m: setattr(m.solution, "kind", "transient"))
+    qtbot.waitUntil(lambda: section_states(marks)["initial"] == "done", timeout=WAIT)
+
+
+def test_failing_validation_clears_the_red_dots(qtbot, doc, marks, monkeypatch) -> None:
     from thermalfea.core.errors import ModelError
-    from thermalfea.gui import tree_issues
+    from thermalfea.gui import checklist
 
     doc.edit("Add", lambda m: m.bcs.append(FixedTemperature("hot", "", T=400.0)))
-    wait_marked(qtbot, tree, 1)
+    wait_red(qtbot, marks, 1)
 
     def broken(*_args) -> None:
         raise ModelError("broken")
 
-    monkeypatch.setattr(tree_issues, "validate", broken)
-    monkeypatch.setattr(tree_issues, "validate_model", broken)
+    monkeypatch.setattr(checklist, "validate", broken)
+    monkeypatch.setattr(checklist, "validate_model", broken)
     doc.edit("Touch", lambda m: setattr(m, "name", "other"))
-    wait_marked(qtbot, tree, 0)
+    wait_red(qtbot, marks, 0)
     assert marks.issues == []
+    assert section_states(marks)["mesh"] == "todo"  # the steps still show
 
 
-def test_attach_to_the_window(qtbot, window) -> None:
-    document = Document()
-    window.set_document(document)
-    tree = ModelTree(document)
-    qtbot.addWidget(tree)
-    controller = attach_tree_issues(window, document, tree)
-    assert window.tree_issues is controller
-    assert controller.parent() is window
+def test_hiding_the_summary_keeps_the_dots(doc, tree, marks) -> None:
+    mesh = tree.section_item("mesh")
+    tree.set_summary_visible(False)
+    assert mesh.text(DOT_COLUMN) == "" and not tree.isColumnHidden(DOT_COLUMN)
+    assert marks.state_of(mesh) == "todo"
+    tree.set_summary_visible(True)
+    assert mesh.text(DOT_COLUMN) != ""
+
+
+def test_todo_text_lists_every_step_before_a_solve(doc) -> None:
+    found = steps(Document(), [])
+    assert todo_text(found) == (
+        "To do: draw the geometry (Geometry menu); give every part a material (after the "
+        "build); generate the mesh"
+    )
+    assert todo_text(steps(doc, [])).startswith("To do: generate the mesh")
+
+
+def test_the_issues_list_refreshes_after_edits(qtbot, window, doc) -> None:
+    """Held item 32: the Issues list follows the same validation as the tree."""
+    tree, _props = attach_tree(window, doc, None)
+    solve = attach_solve(window, doc)
+    controller = attach_tree_issues(window, doc, tree)
+    assert window.tree_issues is controller and controller.parent() is window
+    assert controller.issue_panel is solve.issues
+    panel = solve.issues
+    controller.refresh()
+    assert [s.key for s in panel.todo] == ["mesh"] and panel.issues == []
+    doc.edit("Add", lambda m: m.bcs.append(FixedTemperature("hot", "", T=400.0)))
+    qtbot.waitUntil(lambda: len(panel.issues) == 1, timeout=WAIT)
+    assert panel.rowCount() == 2 and panel.item(1, 0).text() == "Error"
+    doc.edit("Fix", lambda m: setattr(m.bcs[1], "selection", "cooled"))
+    qtbot.waitUntil(lambda: panel.issues == [], timeout=WAIT)
+    assert panel.rowCount() == 1

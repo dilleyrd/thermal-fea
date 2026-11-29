@@ -216,16 +216,20 @@ def test_column_one_is_not_editable_and_rename_edits_column_zero(tree, doc) -> N
     assert doc.undo_stack.count() == count
 
 
-def test_view_toggle_hides_the_column(window, doc) -> None:
+def test_view_toggle_hides_the_summaries(window, doc) -> None:
+    """Since M11.84 the column stays (it holds the checklist dots); its texts go."""
     tree, _ = attach_tree(window, doc)
     action = window.actions[ts.ACTION_ID]
     assert action.isCheckable() and action.isChecked()
     assert action in window.menus["view"].actions()
-    assert not tree.isColumnHidden(1)
+    item = tree.section_item("geometry")
+    shown = item.text(1)
+    assert shown and tree.summary_visible
     action.setChecked(False)
-    assert tree.isColumnHidden(1)
-    action.setChecked(True)
+    assert item.text(1) == "" and not tree.summary_visible
     assert not tree.isColumnHidden(1)
+    action.setChecked(True)
+    assert item.text(1) == shown and tree.summary_visible
 
 
 def test_dock_title(window, doc) -> None:

@@ -1,193 +1,200 @@
-"""Problems marked in the model tree (convention C13, task M11.78).
+"""The to-do checklist in the model tree (convention C13, held items 26 and 32, M11.84).
 
-A tree item that Validate would complain about carries the warning icon, and its tooltip
-lists the messages ("error: ..." / "warning: ..."). The marks follow the edits: a single-shot
-timer (:data:`DEBOUNCE_MS`) restarted on every change of the model, the build, the mesh or
-their staleness runs the validation, so typing does not validate on every keystroke.
+Replaces the warning marks of M11.78. A column of dots, drawn in front of the summary text
+(column 1), works as a checklist of what a solve needs (:mod:`thermalfea.gui.checklist`):
 
-What is run
------------
-With a current built geometry (and the mesh when it is current) the full
-:func:`~thermalfea.model.validate.validate` runs, as the Validate command does. Without one
-(nothing built yet, or the build is stale) :func:`~thermalfea.model.validate.validate_model`
-runs: the checks that need only the model. A load with an empty selection, a part without a
-material or a material with a property not set are found either way. A failure of the
-validation itself clears the marks; it never reaches the user from here.
+* the steps Geometry, Parts, Mesh, Loads & Boundary Conditions, Initial Condition
+  (transient only) and Results carry a **yellow ring** while still to do and a **green
+  disc** once done;
+* a **red disc** marks a mistake on one of the user's own items (a load with an empty
+  selection, a material with a property not set): on that item only, never on a section
+  that merely holds items. The settings items Mesh, Initial Condition and Analysis
+  Settings are the user's own items, so a mistake in them turns their dot red.
 
-Where a mark goes
------------------
-The item of :func:`~thermalfea.gui.issues.address_for_issue`; when the issue has no address
-or the tree has no such item, the section item of the issue's kind (a load -> *Loads &
-Boundary Conditions*), else nothing. An item with several issues gets one mark. The icon and
-tooltip an item had are kept in the item and put back when its mark goes.
+Each dot's tooltip says what is still to do, what is done, or what is wrong, above the
+item's summary.
+
+When it runs
+------------
+A single-shot timer (:data:`DEBOUNCE_MS`) restarted on every change of the model, the
+build, the mesh, the results or their staleness validates the document
+(:func:`~thermalfea.gui.checklist.findings`), so typing does not validate on every
+keystroke. The same findings refresh the Issues list (held item 32), so the tree and the
+list never disagree. A failure of the validation leaves no red dots; it never reaches the
+user from here.
 """
 
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QObject, Qt, QTimer
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QObject, QTimer
 from PySide6.QtWidgets import QTreeWidgetItem
 
-from thermalfea.core.errors import ThermalFEAError
-from thermalfea.gui.icons import icon
+from thermalfea.gui.checklist import (
+    Step,
+    blank_icon,
+    dot_icon,
+    findings,
+    shown_issues,
+)
 from thermalfea.gui.issues import address_for_issue
-from thermalfea.model.validate import Issue, validate, validate_model
+from thermalfea.gui.tree import SECTION_OBJECTS
+from thermalfea.model.validate import Issue
 
 if TYPE_CHECKING:
     from thermalfea.gui.document import Document
+    from thermalfea.gui.issues import IssuePanel
     from thermalfea.gui.main_window import MainWindow
     from thermalfea.gui.tree import ModelTree
 
-_log = logging.getLogger(__name__)
-
 #: Milliseconds the model must stay unchanged before it is validated.
 DEBOUNCE_MS = 300
-#: ``Issue.kind`` -> section key of the tree, for an issue without an item of its own.
-_SECTION_OF_KIND: dict[str, str] = {
-    "bc": "loads",
-    "boundary condition": "loads",
-    "model": "loads",  # e.g. no temperature reference
-    "stream": "streams",
-    "network": "network",
-    "enclosure": "enclosures",
-    "contact": "contacts",
-    "material": "materials",
-    "region": "regions",
-    "selection": "selections",
-    "mesh": "mesh",
-    "solution": "analysis",
-}
-_SAVED = Qt.ItemDataRole.UserRole + 1  # (icon, tooltip) an item had before it was marked
+#: Column of the dots (in front of the summary text).
+DOT_COLUMN = 1
+_SETTINGS_SECTION = {address: key for key, address in SECTION_OBJECTS.items()}
 
 
 class TreeIssueController(QObject):
-    """Validates after a pause and marks the tree items that have issues.
+    """Validates after a pause, puts the checklist dots on the tree and fills the Issues list.
 
     Parameters
     ----------
     document : Document
     tree : ModelTree
     parent : QObject, optional
+    issue_panel : IssuePanel, optional
+        The Issues list to refresh with the same findings.
 
     Attributes
     ----------
     issues : list of Issue
         The issues of the last validation (empty after a failure).
+    steps : list of Step
+        The checklist of the last validation.
     timer : QTimer
         The single-shot debounce timer.
     """
 
-    def __init__(self, document: Document, tree: ModelTree, parent: QObject | None = None) -> None:
+    def __init__(
+        self,
+        document: Document,
+        tree: ModelTree,
+        parent: QObject | None = None,
+        issue_panel: IssuePanel | None = None,
+    ) -> None:
         super().__init__(parent)
         self.document = document
         self.tree = tree
+        self.issue_panel = issue_panel
         self.issues: list[Issue] = []
+        self.steps: list[Step] = []
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.setInterval(DEBOUNCE_MS)
         self.timer.timeout.connect(self.refresh)
         for signal in (document.model_changed, document.geometry_built, document.mesh_changed,
-                       document.stale_changed):
+                       document.results_changed, document.stale_changed):
             signal.connect(self.schedule)
-        # the tree creates new items on a rebuild: put the marks of the last run on them at once
+        # new items on a rebuild, new summary tooltips on a refresh: put the dots back at once
         tree.rebuilt.connect(self.apply)
+        tree.summaries_refreshed.connect(self.apply)
         self.schedule()
 
     def schedule(self) -> None:
         """(Re)start the debounce timer."""
         self.timer.start()
 
-    def validate(self) -> list[Issue]:
-        """Validate as far as the document allows; ``[]`` if the validation itself fails."""
-        document = self.document
-        try:
-            if document.built is not None and not document.geometry_stale:
-                mesh = document.mesh if not document.mesh_stale else None
-                return validate(document.model, document.built, mesh)
-            return validate_model(document.model)
-        except ThermalFEAError as exc:
-            _log.warning("Validation for the tree marks failed: %s", exc)
-            return []
-
     def refresh(self) -> None:
-        """Validate now and mark the items."""
+        """Validate now, put the dots on the tree and refresh the Issues list."""
         self.timer.stop()
-        self.issues = self.validate()
+        self.issues, self.steps = findings(self.document)
         self.apply()
+        if self.issue_panel is not None:
+            self.issue_panel.set_findings(shown_issues(self.issues), self.steps)
+
+    def step(self, key: str) -> Step | None:
+        """The step of section ``key``, if it has one."""
+        return next((s for s in self.steps if s.key == key), None)
 
     def apply(self) -> None:
-        """Put the marks of :attr:`issues` on the current items (and take the others off)."""
-        found: dict[int, tuple[QTreeWidgetItem, list[Issue]]] = {}
-        for issue in self.issues:
-            item = self._item_of(issue)
+        """Put the dots of the last run on the current items (and take the others off)."""
+        tree = self.tree
+        dots: dict[int, tuple[QTreeWidgetItem, str, list[str]]] = {}
+        for s in self.steps:
+            item = self._section(s.key)
             if item is not None:
-                found.setdefault(id(item), (item, []))[1].append(issue)
-        blocked = self.tree.blockSignals(True)  # setIcon/setToolTip must not look like a rename
+                state = "done" if s.done else "todo"
+                dots[id(item)] = (item, state, [("Done: " if s.done else "To do: ") + s.text])
+        for issue in shown_issues(self.issues):
+            item = self._item_of(issue)
+            if item is None:
+                continue
+            line = f"{issue.severity}: {issue.message}"
+            if id(item) in dots and dots[id(item)][1] == "mistake":
+                dots[id(item)][2].append(line)
+            else:
+                dots[id(item)] = (item, "mistake", [line])
+        blocked = tree.blockSignals(True)  # setIcon/setToolTip must not look like a rename
         try:
-            self._walk_clear(found)
-            for item, issues in found.values():
-                self._mark(item, issues)
+            self._walk(dots)
         finally:
-            self.tree.blockSignals(blocked)
+            tree.blockSignals(blocked)
 
     # ------------------------------------------------------------------ internals
-    def _item_of(self, issue: Issue) -> QTreeWidgetItem | None:
-        tree = self.tree
-        address = address_for_issue(self.document.model, issue)
-        if address is not None:
-            if address[0] == "section":
-                return self._section(address[1])
-            item = tree.item_for(address)
-            if item is not None:
-                return item
-        key = _SECTION_OF_KIND.get(issue.kind)
-        return self._section(key) if key is not None else None
-
     def _section(self, key: str) -> QTreeWidgetItem | None:
         try:
             return self.tree.section_item(key)
         except KeyError:
             return None
 
-    def _walk_clear(self, keep: dict[int, Any]) -> None:
+    def _item_of(self, issue: Issue) -> QTreeWidgetItem | None:
+        """The user's own item an issue is about; ``None`` for a section of items."""
+        address = address_for_issue(self.document.model, issue)
+        if address is None or address[0] == "section":
+            return None
+        key = _SETTINGS_SECTION.get(tuple(address))
+        if key is not None:  # Mesh, Initial Condition, Analysis Settings
+            return self._section(key)
+        return self.tree.item_for(address)
+
+    def _walk(self, dots: dict[int, tuple[QTreeWidgetItem, str, list[str]]]) -> None:
         def walk(item: QTreeWidgetItem) -> None:
-            if id(item) not in keep:
-                self._unmark(item)
+            entry = dots.get(id(item))
+            summary = item.text(DOT_COLUMN)
+            if entry is None:
+                item.setIcon(DOT_COLUMN, blank_icon())
+                item.setToolTip(DOT_COLUMN, summary)
+            else:
+                _item, state, lines = entry
+                item.setIcon(DOT_COLUMN, dot_icon(state))  # type: ignore[arg-type]
+                item.setToolTip(DOT_COLUMN, "\n".join([*lines, summary] if summary else lines))
             for i in range(item.childCount()):
                 walk(item.child(i))
 
         for i in range(self.tree.topLevelItemCount()):
             walk(self.tree.topLevelItem(i))
 
-    @staticmethod
-    def _mark(item: QTreeWidgetItem, issues: list[Issue]) -> None:
-        saved = item.data(0, _SAVED)
-        if saved is None:  # keep what the tree gave the item, once
-            saved = (item.icon(0), item.toolTip(0))
-            item.setData(0, _SAVED, saved)
-        lines = [f"{i.severity}: {i.message}" for i in issues]
-        original = saved[1]
-        item.setIcon(0, icon("warning"))
-        item.setToolTip(0, "\n".join([*lines, original] if original else lines))
-
-    @staticmethod
-    def _unmark(item: QTreeWidgetItem) -> None:
-        saved = item.data(0, _SAVED)
-        if saved is None:
-            return
-        previous: QIcon = saved[0]
-        item.setIcon(0, previous)
-        item.setToolTip(0, saved[1])
-        item.setData(0, _SAVED, None)
+    # ------------------------------------------------------------------ queries
+    def state_of(self, item: QTreeWidgetItem) -> str | None:
+        """``"todo"``, ``"done"``, ``"mistake"`` or ``None``: the dot an item carries."""
+        key = item.icon(DOT_COLUMN).cacheKey()
+        for state in ("todo", "done", "mistake"):
+            if key == dot_icon(state).cacheKey():  # type: ignore[arg-type]
+                return state
+        return None
 
 
 def attach_tree_issues(
     window: MainWindow, document: Document, tree: ModelTree
 ) -> TreeIssueController:
-    """Mark the tree items that have validation issues (C13); lives as long as ``window``."""
-    controller = TreeIssueController(document, tree, window)
+    """Put the checklist dots on the tree (C13) and refresh the Issues list with them when
+    the window has one (attach it after :func:`~thermalfea.gui.solve_tools.attach_solve`);
+    lives as long as ``window``."""
+    dock = getattr(window, "issues_dock", None)
+    panel = dock.widget() if dock is not None else None
+    controller = TreeIssueController(
+        document, tree, window, issue_panel=panel if hasattr(panel, "set_findings") else None
+    )
     window.tree_issues = controller  # type: ignore[attr-defined]
     return controller

@@ -318,12 +318,23 @@ def test_valid_model_has_an_empty_list_and_errors_block_the_solve(window) -> Non
     assert "no issues" in good.window.statusBar().currentMessage()
 
 
-def test_validate_action_without_geometry_reports_in_the_status_bar(window) -> None:
+def test_validate_action_without_geometry_lists_every_step_still_to_do(window) -> None:
+    """M11.84 (C13): Validate no longer stops at "Build the geometry before validating";
+    it lists every step still to do, in the status bar and as "To do" rows."""
     shell = make_shell(window, Document())
     assert window.actions[VALIDATE_ID].isEnabled()
     window.actions[VALIDATE_ID].trigger()
-    assert "Build the geometry" in window.statusBar().currentMessage()
-    assert shell.solve.validate() is None
+    message = window.statusBar().currentMessage()
+    assert message.startswith("To do: draw the geometry")
+    assert "generate the mesh" in message and "sets the temperature level" in message
+    found = shell.solve.validate()
+    assert found is not None and [i.code for i in found] == ["no-temperature-reference"]
+    panel = shell.solve.issues
+    assert [s.key for s in panel.todo] == ["geometry", "regions", "mesh", "loads"]
+    assert panel.issues == []  # the missing temperature level is a step, not an error row
+    assert panel.item(0, 0).text() == "To do" and panel.item(0, 1).text() == "Geometry"
+    assert panel.activate(0)
+    assert shell.tree.currentItem() is shell.tree.section_item("geometry")
 
 
 def test_solve_with_validation_errors_shows_the_list_and_does_not_start(window) -> None:

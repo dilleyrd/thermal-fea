@@ -5,6 +5,11 @@ severity, object and message per row, errors in bold red and warnings in amber. 
 a row (or calling :meth:`IssuePanel.activate`) selects the offending object in the model
 tree, which opens its property panel.
 
+Since M11.84 (C13, held items 26 and 32) the list starts with the steps of the to-do
+checklist still to do before a solve ("To do", :mod:`thermalfea.gui.checklist`), and it is
+refreshed after every edit from the same validation as the tree's dots
+(:meth:`IssuePanel.set_findings`).
+
 Issue kind to tree address
 --------------------------
 :func:`address_for_issue` maps ``Issue.kind`` / ``Issue.name`` to an object address
@@ -32,6 +37,8 @@ Kinds the tree has no node for (anything unknown) map to
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
@@ -43,13 +50,20 @@ from PySide6.QtWidgets import (
 )
 
 from thermalfea.gui.addressing import Address
-from thermalfea.gui.tree import ModelTree
+from thermalfea.gui.tree import SECTIONS, ModelTree
 from thermalfea.model.model import Model
 from thermalfea.model.validate import Issue
+
+if TYPE_CHECKING:
+    from thermalfea.gui.checklist import Step
 
 COLUMNS: tuple[str, ...] = ("Severity", "Object", "Message")
 _ERROR_BRUSH = QBrush(QColor("#b00020"))
 _WARNING_BRUSH = QBrush(QColor("#a65e00"))
+_TODO_BRUSH = QBrush(QColor("#8a6d00"))
+#: Severity text of a checklist step still to do.
+TODO_TEXT = "To do"
+_SECTION_TITLES = dict(SECTIONS)
 #: ``Issue.kind`` -> model list searched by name (``attribute of the object``).
 _LISTS: dict[str, str] = {
     "bc": "bcs",
@@ -130,7 +144,9 @@ class IssuePanel(QTableWidget):
     Attributes
     ----------
     issues : list of Issue
-        The issues shown, in row order.
+        The issues shown, in row order (after the to-do rows).
+    todo : list of Step
+        The checklist steps shown first, still to do before a solve.
     model_getter : callable
         ``model_getter() -> Model``; the model the addresses are looked up in (set by the
         controller to the document's current model).
@@ -142,6 +158,7 @@ class IssuePanel(QTableWidget):
         super().__init__(0, len(COLUMNS), parent)
         self.tree = tree
         self.issues: list[Issue] = []
+        self.todo: list[Step] = []
         self.model_getter = lambda: tree.document.model
         self.setHorizontalHeaderLabels(list(COLUMNS))
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -155,13 +172,27 @@ class IssuePanel(QTableWidget):
         self.cellDoubleClicked.connect(lambda row, _col: self.activate(row))
 
     def set_issues(self, issues: list[Issue]) -> None:
-        """Replace the list (errors first, otherwise in the order given)."""
+        """Replace the list (errors first, otherwise in the order given); no to-do rows."""
+        self.set_findings(issues, [])
+
+    def set_findings(self, issues: list[Issue], steps: list[Step]) -> None:
+        """Replace the list: the steps still to do before a solve (Results excepted), then
+        the issues, errors first."""
+        todo = [s for s in steps if not s.done and s.key != "solution"]
         ordered = sorted(issues, key=lambda i: i.severity != "error")
+        self.todo = todo
         self.issues = ordered
-        self.setRowCount(len(ordered))
+        self.setRowCount(len(todo) + len(ordered))
+        for row, step in enumerate(todo):
+            title = _SECTION_TITLES.get(step.key, step.key)
+            for col, text in enumerate((TODO_TEXT, title, step.text)):
+                item = QTableWidgetItem(text)
+                item.setForeground(_TODO_BRUSH)
+                item.setToolTip(step.text)
+                self.setItem(row, col, item)
         bold = QFont(self.font())
         bold.setBold(True)
-        for row, issue in enumerate(ordered):
+        for row, issue in enumerate(ordered, start=len(todo)):
             brush = _ERROR_BRUSH if issue.severity == "error" else _WARNING_BRUSH
             for col, text in enumerate(
                 (issue.severity.capitalize(), object_text(issue), issue.message)
@@ -185,6 +216,12 @@ class IssuePanel(QTableWidget):
         bool
             ``True`` if an object was selected.
         """
+        if 0 <= row < len(self.todo):  # a step: its section
+            item = self.tree.section_item(self.todo[row].key)
+            self.tree.setCurrentItem(item)
+            self.activated_address.emit(("section", self.todo[row].key))
+            return True
+        row -= len(self.todo)
         if not 0 <= row < len(self.issues):
             return False
         address = address_for_issue(self.model_getter(), self.issues[row])
