@@ -1128,12 +1128,29 @@ window (no form, no Add action, no editor for their surfaces).
     hold the load's boundaries. Wanted: an explanation in the strip and the button text
     "Create selection". Proposal: first line "The boundaries you pick are saved as a
     selection: a named set that this load uses and that other loads can reuse.", then
-    "Click them in the view (Ctrl+click adds or removes one)."; the noun follows the
+    "Click a boundary to add it; click it again to remove it." (item 28); the noun follows the
     panel (this load, this part, this contact, this stream) and the entity word follows
     the field (boundaries, points, parts). The list fields (stream walls, mesh tables),
     whose button reads "Create and add" today, get "Create selection" too. The strip
     shown by Edit (button "Save") is unchanged. Update the tests and pages that quote
     "Create and use" (walkthrough, getting started, session page).
+28. **A click adds or removes; no Ctrl+click (changes C2).** Owner: remove Ctrl+click.
+    While a pick is running, clicking a boundary that is not highlighted adds it and
+    clicking a highlighted one removes it; the create button applies the condition to
+    every highlighted boundary. Today a plain click replaces the whole pick with the one
+    clicked entity and only Ctrl+click adds or removes (`viewport_mpl._select_click`).
+    Proposal, for consistency with C2 ("every pick works the same way"):
+    - The rule holds in every pick that collects several entities: the selection field's
+      New and Edit, the Selections panel's Add and Remove, the stream path, the nodal
+      history's nodes and the list fields. Picks of one entity (the probe, a path plot's
+      end points, the geometry tool dialogs) keep "a click chooses it".
+    - A click on empty space changes nothing (today it clears the pick), so one stray
+      click cannot lose the picked boundaries. A drag box adds everything inside it.
+    - Owner to decide: outside a pick (just browsing with the toolbar's Boundary/Part/
+      Node mode), does a click still select only the clicked entity, as now, or also add
+      and remove? Ctrl+click is removed there too either way.
+    - Every strip text that says "Ctrl+click adds or removes one" changes; C2 gains the
+      rule; tests that use Ctrl+click are migrated (same behavior, plain clicks).
 
 ### Window fixes released after the second M8.G review (owner, 2026-11-27)
 
