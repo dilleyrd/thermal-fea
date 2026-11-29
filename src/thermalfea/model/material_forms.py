@@ -55,9 +55,9 @@ MATERIAL_FORM = FormSpec(
     ],
     category="material",
     description=(
-        "Thermal properties of a solid. For a directional material (laminations, fibers, "
-        "layered boards) fill in both conductivities; the axis direction is the Material "
-        "angle of each part that uses the material."
+        "Thermal properties of a solid. Choose Orthotropic for a directional material "
+        "(laminations, fibers, layered boards); its axis is the Material angle of each part "
+        "that uses the material."
     ),
 )
 

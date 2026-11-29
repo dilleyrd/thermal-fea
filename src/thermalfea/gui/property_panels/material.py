@@ -11,13 +11,16 @@ assigned. The values remain editable.
 from __future__ import annotations
 
 import copy
+import dataclasses
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QComboBox,
     QCompleter,
+    QFormLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -29,7 +32,9 @@ from thermalfea.core.errors import ModelError
 from thermalfea.core.forms import FormSpec
 from thermalfea.gui.addressing import Address, resolve
 from thermalfea.gui.document import Document
+from thermalfea.gui.field_texts import symbol_of
 from thermalfea.gui.property_panels.form import FormPanel
+from thermalfea.gui.property_panels.sections import Box
 from thermalfea.gui.scene import SceneView
 from thermalfea.materials import library
 from thermalfea.materials.material import Material, MaterialSource
@@ -42,8 +47,44 @@ _USE_KEY = "library-use"
 _COPIED = ("k", "k2", "rho", "cp", "phase_change")
 
 
+ISOTROPIC = "isotropic"
+ORTHOTROPIC = "orthotropic"
+#: The two readable choices of the Conductivity box (C8): stored value -> shown text.
+KIND_TEXTS = {ISOTROPIC: "Isotropic", ORTHOTROPIC: "Orthotropic"}
+LABEL_ISOTROPIC = "Conductivity k"
+LABEL_ALONG = "k₁ along the material axis"
+LABEL_ACROSS = "k₂ across the axis"
+AXIS_NOTE = (
+    "The material axis is the Material angle of each part that uses this material "
+    "(0 = along x)."
+)
+_LABELS = {
+    "k": LABEL_ISOTROPIC,
+    "k2": LABEL_ACROSS,
+    "rho": f"Density {symbol_of('rho')}",
+    "cp": f"Specific heat {symbol_of('cp')}",
+}
+
+
+def _panel_spec(spec: FormSpec) -> FormSpec:
+    """The material form as this panel shows it: symbols in the labels, k2 a required formula.
+
+    The stored data are unchanged; "no k2" is the Isotropic choice, not an empty mode.
+    """
+    fields = []
+    for f in spec.fields:
+        if f.name in _LABELS:
+            f = dataclasses.replace(f, label=_LABELS[f.name], optional=False)
+        fields.append(f)
+    return dataclasses.replace(spec, fields=fields)
+
+
 class MaterialPanel(FormPanel):
     """Form of a :class:`~thermalfea.materials.material.Material` plus the library box.
+
+    Below the library row: a **Conductivity** box (choice Isotropic / Orthotropic and the
+    conductivity formulas; orthotropic means ``k2`` is not ``None``) and a **Heat storage**
+    box (density and specific heat).
 
     Parameters
     ----------
@@ -65,6 +106,11 @@ class MaterialPanel(FormPanel):
     use_button : QPushButton
     """
 
+    boxes = (
+        Box("Conductivity", "How well the material conducts heat.", ("k", "k2")),
+        Box("Heat storage", "Used by transient analyses only.", ("rho", "cp")),
+    )
+
     def __init__(
         self,
         spec: FormSpec,
@@ -78,7 +124,9 @@ class MaterialPanel(FormPanel):
         self._entries: dict[str, Material] = {}
         self._sources: dict[str, MaterialSource] = {}
         self._ready = False
-        super().__init__(spec, document, address, view, parent)
+        self._kind_ready = False
+        super().__init__(_panel_spec(spec), document, address, view, parent)
+        self._build_conductivity()
 
         self.library_combo = QComboBox()
         self.library_combo.setEditable(True)
@@ -123,12 +171,100 @@ class MaterialPanel(FormPanel):
         self._ready = True
         self._fill_library()
 
+    # ------------------------------------------------------------ conductivity box
+    def _build_conductivity(self) -> None:
+        """Add the Isotropic / Orthotropic choice and the axis note to the Conductivity box."""
+        section = self.sections["Conductivity"]
+        form = section.form
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        self.kind_combo = QComboBox()
+        for kind, text in KIND_TEXTS.items():
+            self.kind_combo.addItem(text, kind)
+        self.kind_combo.setToolTip(
+            "Isotropic: the same conductivity in every direction. Orthotropic: one value "
+            "along the material axis and another across it."
+        )
+        self.kind_combo.activated.connect(self._on_kind_chosen)
+        self._kind_label = QLabel("Conductivity")
+        form.insertRow(0, self._kind_label, self.kind_combo)
+        self.axis_note = QLabel(AXIS_NOTE)
+        self.axis_note.setWordWrap(True)
+        muted = self.axis_note.palette()
+        muted.setColor(
+            QPalette.ColorRole.WindowText, muted.color(QPalette.ColorRole.PlaceholderText)
+        )
+        self.axis_note.setPalette(muted)
+        form.addRow(self.axis_note)
+        # one label width for every text the rows can show
+        metrics = self._kind_label.fontMetrics()
+        width = max(
+            metrics.horizontalAdvance(t)
+            for t in ("Conductivity", LABEL_ISOTROPIC, LABEL_ALONG, LABEL_ACROSS)
+        )
+        for name in ("k", "k2", "rho", "cp"):  # the two boxes' fields line up
+            self._row_label(name).setMinimumWidth(width)
+        self._kind_label.setMinimumWidth(width)
+        self._kind_ready = True
+        self._sync_kind()
+
+    def _row_label(self, name: str) -> QLabel:
+        form, cell = self._rows[name]
+        label = form.labelForField(cell)
+        assert isinstance(label, QLabel)
+        return label
+
+    def conductivity_kind(self) -> str:
+        """``"orthotropic"`` if the material has a conductivity across the axis, else
+        ``"isotropic"`` (as the panel shows it)."""
+        return str(self.kind_combo.currentData())
+
+    def _sync_kind(self) -> None:
+        """Make the choice and the visible rows follow ``k2`` of the model."""
+        material = self._material()
+        if material is None:
+            return
+        ortho = material.k2 is not None
+        kind = ORTHOTROPIC if ortho else ISOTROPIC
+        self.kind_combo.setCurrentIndex(self.kind_combo.findData(kind))
+        self._row_label("k").setText(LABEL_ALONG if ortho else LABEL_ISOTROPIC)
+        self.set_field_visible("k2", ortho)
+        section = self.sections["Conductivity"]
+        section.form.setRowVisible(self.axis_note, ortho)
+
+    def _on_kind_chosen(self, index: int) -> None:
+        """Isotropic -> Orthotropic copies k into k2; the reverse clears k2 (one undo step)."""
+        ortho = self.kind_combo.itemData(index) == ORTHOTROPIC
+
+        def mutate(model: Any) -> None:
+            target = resolve(model, self.address)
+            target.k2 = copy.deepcopy(target.k) if ortho else None
+            post = getattr(target, "__post_init__", None)
+            if post is not None:
+                post()
+
+        try:
+            changed = self.document.edit(
+                "Make conductivity orthotropic" if ortho else "Make conductivity isotropic",
+                mutate,
+            )
+        except ModelError as exc:
+            self._set_error("k2", str(exc))
+            self._sync_kind()
+            return
+        self._set_error("k2", "")
+        material = self._material()
+        if changed and material is not None:
+            self.value_changed.emit("k2", material.k2)
+        self._sync_kind()
+
     # ------------------------------------------------------------------ the list
     def refresh(self) -> None:
         """Reload the editors and re-read the library."""
         super().refresh()
         if self._ready:
             self._fill_library()
+        if self._kind_ready:
+            self._sync_kind()
 
     def library_names(self) -> list[str]:
         """The labels offered by the box: built-in names, then user names with a suffix."""

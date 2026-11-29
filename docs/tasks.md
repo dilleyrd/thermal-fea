@@ -1293,7 +1293,7 @@ last; GUI tests (offscreen) of each behavior, plus the whole suite.
   nothing, a drag box adds; picks of one entity and browsing keep "a click chooses it";
   no Ctrl+click anywhere. The selection field's strip explains what a selection is and
   its button reads "Create selection". Depends on M11.80.
-- [ ] **M11.82 [B] Isotropic or orthotropic material.** Held item 29: the Conductivity box
+- [x] **M11.82 [B] Isotropic or orthotropic material.** Held item 29: the Conductivity box
   with the Isotropic/Orthotropic choice, k₁/k₂ rows and the axis note; the "Heat storage"
   box. Stored data unchanged. Depends on M11.81.
 - [ ] **M11.83 [A] Mesh › Clear mesh.** Held item 31. Depends on M11.82.

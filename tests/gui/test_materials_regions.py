@@ -123,7 +123,8 @@ def test_selecting_material_and_region_shows_their_forms(window, shell, doc) -> 
     tree.select_address(("materials", COPPER))
     assert isinstance(controller.panel, FormPanel)
     assert controller.current_address == ("materials", COPPER)
-    assert list(controller.panel.editors) == ["k", "rho", "cp", "k2"]
+    # the Conductivity box (k, k2) comes before the Heat storage box (rho, cp)
+    assert list(controller.panel.editors) == ["k", "k2", "rho", "cp"]
     assert window.property_widget is not None
 
     tree.select_address(("regions", 0))
@@ -142,7 +143,7 @@ def test_editing_conductivity_changes_the_model_in_one_step(shell, doc) -> None:
     enter(panel.editors["k"].value_edit, "200")
     assert doc.model.materials[COPPER].k.value == pytest.approx(200.0)
     assert doc.undo_stack.count() == 1
-    assert doc.undo_stack.undoText() == "Edit Conductivity (along axis)"
+    assert doc.undo_stack.undoText() == "Edit Conductivity k"
     doc.undo_stack.undo()
     assert doc.model.materials[COPPER].k.value == pytest.approx(401.0)
 

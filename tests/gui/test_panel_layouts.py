@@ -397,11 +397,18 @@ def test_empty_modes_of_formula_fields_are_named(qtbot, doc) -> None:
     material = make(
         qtbot, MaterialPanel(form_for(Material), doc, ("materials", "Plain"))
     )
-    assert none_label(material, "k2") == "Isotropic"
+    # k2 is a required formula (no empty mode); "no k2" is the Isotropic choice instead
+    k2 = material.editors["k2"]
+    assert isinstance(k2, FunctionEditor) and not k2.optional
+    assert k2.mode_combo.findData("none") < 0
+    assert material.kind_combo.currentText() == "Isotropic"
 
 
-def test_material_k2_label_does_not_carry_the_meaning_of_empty() -> None:
+def test_material_k2_label_does_not_carry_the_meaning_of_empty(qtbot, doc) -> None:
     assert form_for(Material).field("k2").label == "Conductivity (across axis)"
+    material = make(qtbot, MaterialPanel(form_for(Material), doc, ("materials", "Grain")))
+    row_label = material.sections["Conductivity"].form.labelForField(material._rows["k2"][1])
+    assert row_label.text() == "k₂ across the axis"  # the panel's own label, no "(across axis)"
 
 
 # ------------------------------------------------------------- item 4: nothing typed lost

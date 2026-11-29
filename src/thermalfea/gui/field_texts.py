@@ -109,6 +109,8 @@ SYMBOLS: dict[str, str] = {
     "T_inf": "T∞",
     "emissivity": "ε",
     "conductance": "h",
+    "rho": "ρ",
+    "cp": "c",
 }
 
 
