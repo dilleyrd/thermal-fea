@@ -1221,7 +1221,8 @@ window (no form, no Add action, no editor for their surfaces).
     over it, so a click changes what is seen at once. Proposal: draw the hover beneath the
     selection, slightly wider, so a picked line under the cursor shows yellow with a dark
     rim and an unpicked one shows the dark hover alone; the same holds for parts, points,
-    nodes and elements, and outside a pick. Tests: after a click on the hovered boundary
+    nodes and elements, and outside a pick. Decision (owner, 2026-11-29): the proposal is
+    accepted; build it after the review. Tests: after a click on the hovered boundary
     the selection artists are drawn after (above) the hover artists and the boundary is
     in the selection; a second click removes it and the hover alone remains.
 
