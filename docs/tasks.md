@@ -1333,7 +1333,7 @@ mesh was never compared. The owner asked for the two safeguards that close that 
 - [x] **M11.86 [A] Pin gmsh.** `pyproject.toml` requires `gmsh==4.15.2` (the installed
   version), so a script and the window mesh with the same gmsh. Test: the installed gmsh
   version equals the pinned one.
-- [ ] **M11.87 [B] Check the mesh before attaching results.** When a results file found
+- [x] **M11.87 [B] Check the mesh before attaching results.** When a results file found
   beside an opened model is about to be attached (`FileController._attach_pending`), the
   window's mesh is compared with the mesh stored in the results file: same dimension, same
   node count and coordinates (largest difference at most 1e-9 times the diagonal of the

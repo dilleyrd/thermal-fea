@@ -19,7 +19,10 @@ Results on open
 After a model is opened from a file, the results file beside it
 (:func:`thermalfea.api.results_path`) is attached when it belongs to that model
 (:func:`results_match`). The results are attached to the document as soon as the document
-has a current mesh (see :meth:`FileController.pending_results`).
+has a current mesh (see :meth:`FileController.pending_results`). The window's mesh is compared
+with the one stored in the results file too (:func:`mesh_difference`), because picking nodes in
+the view uses the window's mesh while contours and probes use the stored one; results solved on
+a differently numbered mesh are not attached.
 
 Comparing models for results
 ----------------------------
@@ -43,12 +46,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from PySide6.QtCore import QEvent, QObject
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QWidget
 
 from thermalfea import api
 from thermalfea.core.errors import ModelError
+from thermalfea.core.mesh import Mesh
 from thermalfea.gui.document import Document, _comparable
 from thermalfea.gui.main_window import MainWindow
 from thermalfea.gui.solve_tools import can_solve
@@ -97,6 +102,50 @@ def results_match(model: Model, results_path: str | Path) -> bool:
     if stored is None:
         return False
     return _comparable(to_json(model)) == _comparable(to_json(stored))
+
+
+#: Largest node displacement still counted as the same mesh, relative to the bounding-box diagonal.
+MESH_TOLERANCE = 1e-9
+
+
+def mesh_difference(mesh: Mesh, stored: Mesh) -> str | None:
+    """Why ``mesh`` is not the mesh a results file was solved on, or ``None`` if it is.
+
+    Compares the dimension, the node count, the node coordinates (largest absolute difference
+    at most ``1e-9`` times the diagonal of the bounding box of ``stored``) and the element
+    blocks (element type and connectivity, in order). Facets, node sets and point nodes are not
+    compared: node sets can be recomputed for selections added after meshing.
+
+    Parameters
+    ----------
+    mesh : Mesh
+        The mesh of the window.
+    stored : Mesh
+        The mesh stored in the results file.
+
+    Returns
+    -------
+    str or None
+        A short reason, or ``None`` when the meshes agree.
+    """
+    if mesh.dim != stored.dim:
+        return f"dimension {mesh.dim} against {stored.dim}"
+    if mesh.n_nodes != stored.n_nodes:
+        return f"{mesh.n_nodes} nodes against {stored.n_nodes}"
+    if stored.nodes.size:
+        diagonal = float(np.linalg.norm(stored.nodes.max(axis=0) - stored.nodes.min(axis=0)))
+        if diagonal == 0.0:
+            diagonal = 1.0
+        if float(np.max(np.abs(mesh.nodes - stored.nodes))) > MESH_TOLERANCE * diagonal:
+            return "node coordinates differ"
+    if len(mesh.blocks) != len(stored.blocks):
+        return f"{len(mesh.blocks)} element blocks against {len(stored.blocks)}"
+    for a, b in zip(mesh.blocks, stored.blocks, strict=True):
+        if a.etype != b.etype:
+            return f"element type {a.etype} against {b.etype}"
+        if a.conn.shape != b.conn.shape or not np.array_equal(a.conn, b.conn):
+            return "element connectivity differs"
+    return None
 
 
 def example_entries(folder: Path = EXAMPLES_DIR) -> list[tuple[str, str]]:
@@ -455,6 +504,21 @@ class FileController(QObject):
             self.pending_results = None
             return
         self.pending_results = None
+        mesh = self.document.mesh
+        try:
+            stored = Results(results).mesh
+        except (ModelError, OSError, ValueError):
+            stored = None
+        if mesh is None or stored is None or mesh_difference(mesh, stored) is not None:
+            n_stored = "unreadable" if stored is None else f"{stored.n_nodes} nodes"
+            n_here = 0 if mesh is None else mesh.n_nodes
+            text = (
+                f"results file {results.name} was solved on a different mesh "
+                f"({n_stored}, this mesh {n_here}); not attached"
+            )
+            _log.warning(text)
+            self._status(text)
+            return
         self.document.set_results(results)
         self._status(f"Results attached from {results.name}")
 

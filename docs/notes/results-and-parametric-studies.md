@@ -95,9 +95,9 @@ Points to keep in mind if this direction is followed (not planned):
   of the results mesh. Picking a node for it is the one place that mixes the two meshes:
   the view shows the regenerated mesh, and the picked node number is turned into a position
   with the results mesh's coordinates (`history_tools.points_of`). Correct while the meshes
-  are identical; with different meshes it would silently use another place. Options, not
-  planned: compare the regenerated mesh with the stored one on attach (warn or refuse), and
-  pin the `gmsh` version.
+  are identical; with different meshes it would silently use another place. **Closed on
+  2026-11-29 at the owner's request:** gmsh is pinned (M11.86) and results whose stored
+  mesh differs from the window's mesh are not attached, with a status message (M11.87).
 - The standing "no scripting features" rule (`docs/CONTINUE.md` §1) concerns building
   scripting features into the product; agent-written scripts that use the existing `api`
   do not conflict with it, but any new API convenience they would want does.

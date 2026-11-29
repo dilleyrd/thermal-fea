@@ -8,6 +8,8 @@ solver on a tiny plate (the same model as the solve tests).
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,7 @@ from thermalfea.gui.file_tools import (
     FileController,
     attach_files,
     example_entries,
+    mesh_difference,
     results_match,
 )
 from thermalfea.gui.main_window import MainWindow
@@ -436,6 +439,82 @@ def test_matching_results_are_reattached_once_meshed(files, document, tmp_path) 
     assert document.results_path == results
     assert document.results_stale is False
     assert files.pending_results is None
+
+
+def _open_and_mesh(files, document, model_path, mesh_of) -> None:
+    """Open ``model_path``, build it, and give the document ``mesh_of(built)`` as its mesh."""
+    assert files.open(model_path) is True
+    built = api.build(document.model)
+    document.set_built(built)
+    document.set_mesh(mesh_of(built))
+
+
+def test_results_on_a_different_mesh_are_not_attached(files, document, window, tmp_path) -> None:
+    model_path, _ = write_solved(tmp_path)
+
+    def coarser(built):
+        other = copy.deepcopy(document.model)
+        other.mesh_settings.global_size = 0.5
+        return api.mesh(other, built)
+
+    _open_and_mesh(files, document, model_path, coarser)
+    assert document.results_path is None
+    assert files.pending_results is None
+    assert "was solved on a different mesh" in window.statusBar().currentMessage()
+
+
+def test_results_with_a_moved_node_are_not_attached(files, document, window, tmp_path) -> None:
+    model_path, _ = write_solved(tmp_path)
+
+    def shifted(built):
+        mesh = api.mesh(document.model, built)
+        nodes = mesh.nodes.copy()
+        nodes[0, 0] += 1e-3 * 1.0
+        return dataclasses.replace(mesh, nodes=nodes)
+
+    _open_and_mesh(files, document, model_path, shifted)
+    assert document.results_path is None
+    assert files.pending_results is None
+    assert "was solved on a different mesh" in window.statusBar().currentMessage()
+
+
+def _mesh_pair() -> tuple[Any, Any]:
+    model = plate()
+    mesh = api.mesh(model, api.build(model))
+    return mesh, copy.deepcopy(mesh)
+
+
+def test_mesh_difference_none_for_the_same_mesh() -> None:
+    mesh, same = _mesh_pair()
+    assert mesh_difference(mesh, same) is None
+
+
+def test_mesh_difference_node_count() -> None:
+    mesh, other = _mesh_pair()
+    other = dataclasses.replace(other, nodes=other.nodes[:-1])
+    assert mesh_difference(mesh, other)
+
+
+def test_mesh_difference_moved_node() -> None:
+    mesh, other = _mesh_pair()
+    nodes = other.nodes.copy()
+    nodes[0, 0] += 1e-3
+    assert mesh_difference(mesh, dataclasses.replace(other, nodes=nodes))
+
+
+def test_mesh_difference_changed_connectivity() -> None:
+    mesh, other = _mesh_pair()
+    conn = other.blocks[0].conn.copy()
+    conn[0] = conn[0][::-1]
+    blocks = [dataclasses.replace(other.blocks[0], conn=conn), *other.blocks[1:]]
+    assert mesh_difference(mesh, dataclasses.replace(other, blocks=blocks))
+
+
+def test_mesh_difference_ignores_movement_below_tolerance() -> None:
+    mesh, other = _mesh_pair()
+    nodes = other.nodes.copy()
+    nodes[0, 0] += 1e-12
+    assert mesh_difference(mesh, dataclasses.replace(other, nodes=nodes)) is None
 
 
 def test_different_results_are_not_attached(files, document, tmp_path) -> None:
