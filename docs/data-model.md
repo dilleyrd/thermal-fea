@@ -675,7 +675,7 @@ class SceneView(Protocol):
     selection_changed: Signal            # (dim: int, tags: list[int])
     point_picked: Signal                 # (x, y, z)
     entity_hovered: Signal               # (dim, tag) under the pointer in the pick mode; (-1, -1) for none (M11.61)
-    entity_clicked: Signal               # (dim, tag) hit by a single click, not box or Ctrl picks (M11.61)
+    entity_clicked: Signal               # (dim, tag) hit by a single click, not box picks (M11.61)
     def widget(self) -> QWidget: ...
     def set_geometry(self, built: BuiltGeometry | None) -> None: ...
     def set_mesh(self, mesh: Mesh | None, color_by: ndarray | None = None) -> None: ...
@@ -703,10 +703,46 @@ What the window gained that other code may use (M11.66-M11.79; none of it change
 `SceneView` protocol above):
 
 - `thermalfea.gui.pick.PickManager`, reached as `manager_for(view)`: one pick at a time per
-  view. `start(owner, mode, cancel=..., confirm=..., strip=...)` cancels a running pick, sets
-  the toolbar's selection mode, and makes Esc cancel and Enter confirm; `finish(owner)` ends
-  the pick and restores the toolbar. `PickStrip` is the strip every pick shows (convention
-  C2 of `docs/gui-conventions.md`).
+  view. `start(owner, mode, *, cancel, confirm=None, strip=None, several=False)` cancels a
+  running pick, sets the toolbar's selection mode, and makes Esc cancel and Enter confirm;
+  with `several=True` (a pick of several entities) a click in the view adds or removes the
+  clicked entity until `finish(owner)`, which ends the pick, restores the toolbar and
+  switches the toggling off. `PickStrip` is the strip every pick shows (convention C2 of
+  `docs/gui-conventions.md`).
+- `MplSceneView.set_click_toggles(on: bool)` and the property `click_toggles: bool` (M11.81):
+  while on, a click adds the clicked entity or removes it if it is selected, a click on empty
+  space changes nothing and a box adds; while off (the default) a click selects only the
+  clicked entity. `PickManager` switches it; it is a method of the Matplotlib view only, not
+  part of the `SceneView` protocol, and there is no Ctrl+click.
+- `thermalfea.gui.wheel` (M11.80, convention C14): `WheelGuard(QObject)`, an application-wide
+  event filter, and `install_wheel_guard(app: QApplication) -> WheelGuard` (idempotent;
+  `create_app` calls it). A `QComboBox` with its list closed, and a `QAbstractSpinBox` or
+  `QAbstractSlider` without the keyboard focus, pass the wheel to the vertical scroll bar of
+  the nearest scroll area above them; everything else keeps its wheel.
+- `Document.clear_mesh() -> bool` (M11.83): removes the mesh, marks results stale and emits
+  `mesh_changed`; `False` when there was no mesh. Not an undo step, does not mark the
+  document modified. `MeshController.clear() -> bool` runs it (refused while a mesh job runs)
+  and the Mesh menu action `mesh.clear` ("Clear mesh", constant `CLEAR_ACTION_ID`) is enabled
+  only while a mesh exists.
+- `thermalfea.gui.checklist` (M11.84, convention C13): `Step(key, done, text)` (frozen
+  dataclass; `key` is a tree section key: `geometry`, `regions`, `mesh`, `loads`, `initial`,
+  `solution`); `steps(document, issues) -> list[Step]` (the checklist; `initial` only for a
+  transient analysis); `findings(document) -> tuple[list[Issue], list[Step]]` (validates as
+  far as the document allows, `([], steps)` if validation fails); `todo_text(steps) -> str`
+  (`"To do: ..."` of the unfinished steps before Results, `""` if none); `shown_issues(issues)
+  -> list[Issue]` (the issues that are not shown as a step); `STEP_CODES: dict[str, str]`
+  (validation codes shown as a step: `no-region`, `no-temperature-reference`);
+  `dot_icon(state: "todo" | "done" | "mistake") -> QIcon` (yellow ring, green disc, red disc).
+- `thermalfea.gui.tree_issues.TreeIssueController(document, tree, parent=None,
+  issue_panel=None)` (replaces the warning marks): after a pause (`DEBOUNCE_MS`) it validates
+  with `findings`, puts the dots in column 1 of the tree (`apply()`, `refresh()` at once,
+  attributes `issues`, `steps`), and refreshes `issue_panel`; `state_of(item) -> "todo" |
+  "done" | "mistake" | None` reads an item's dot. `IssuePanel.set_findings(issues, steps)`
+  shows the steps still to do (not Results) as "To do" rows (attribute `todo`) followed by
+  the issues, errors first; `set_issues` is `set_findings(issues, [])`.
+- `ModelTree.summaries_refreshed` (signal, after `refresh_summaries`) and
+  `ModelTree.set_summary_visible(visible)`, which hides only the summary texts: column 1
+  stays, since it holds the dots.
 - `MplSceneView.set_stretch(axis, factor, name)` stretches one axis of the display (`axis`
   `"x"`, `"y"` or `None` for true scale) and says so in the view. It is a method of the
   Matplotlib view only, not part of the `SceneView` protocol; View > Stretch calls it.

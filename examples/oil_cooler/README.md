@@ -199,8 +199,9 @@ These steps were run in the program's window, with the screenshots taken along t
 the model they build gives the same results as the script (oil outlet 321.781 K, water
 outlet 299.517 K, 119.537 W). Start the program from the project folder with
 `.venv\Scripts\python.exe -m thermalfea.gui.app`. Every pick below works the same way: press
-the crosshair icon of a selection field, click in the view (Ctrl-click for more), type a
-name and press **Create and use** (**Create and add** in a list); Enter confirms and Esc
+the crosshair icon of a selection field, click in the view (each click adds an entity and a
+click on a picked one removes it), type a
+name and press **Create selection** (in a list too); Enter confirms and Esc
 cancels.
 
 *The screenshots below were taken with the window before its second review (2026-11). The
@@ -260,8 +261,8 @@ click > Rename) to `Oil` and `Water`. Then, in each stream's panel:
 
 4. **Walls:** in the "Fluid and flow" box, in the "Walls" row, press the crosshair icon
    (the toolbar goes to **Boundary** by itself), click the inner face of the wall (the left
-   edge, r = D_i/2) for the oil, type `oil wall` in the **Name** box and press **Create and
-   add**. For the water, pick the outer face (the right edge, r = D_o/2) and name it
+   edge, r = D_i/2) for the oil, type `oil wall` in the **Name** box and press **Create
+   selection**. For the water, pick the outer face (the right edge, r = D_o/2) and name it
    `water wall`. The selected wall is highlighted in the view.
 5. **Mass flow:** its mode box starts on the empty mode "From network" and the number box is
    disabled. Set the mode to **Constant** first, then type `0.002` for the oil and `0.003`
@@ -284,17 +285,17 @@ click > Rename) to `Oil` and `Water`. Then, in each stream's panel:
 
 1. **Tube ends:** right-click **Loads & Boundary Conditions** > **Add** > **Add
    Adiabatic**. In its "Boundary" field press the crosshair icon, pick the bottom end edge,
-   zoom to the top and Ctrl-click the top end edge ("2 boundaries picked"), name them
-   `tube ends` and press **Create and use**. The ends would be insulated anyway; the named
+   zoom to the top and click the top end edge ("2 boundaries picked"), name them
+   `tube ends` and press **Create selection**. The ends would be insulated anyway; the named
    selection is needed for the mesh.
 2. **Material:** right-click **Materials** > **Add material**. In the panel's "From library"
-   box type `Copper (pure)` and press **Use library values**. The panel's conductivity
-   fields become "Conductivity (along axis)" 401 W/(m K) and "Conductivity (across axis)"
-   at its mode "Isotropic" (copper is isotropic). The tree's summary reads
+   box type `Copper (pure)` and press **Use library values**. The panel's Conductivity
+   box shows the choice "Isotropic" with "Conductivity k" 401 W/(m K) (copper is
+   isotropic). The tree's summary reads
    "Copper (pure) · library".
 3. **Part:** right-click **Parts** > **Add part**. Name `Tube`. In its Selection field press
    the crosshair icon (the toolbar goes to **Part** by itself), click inside the wall, name
-   the selection `tube` and press **Create and use**. Material "Material 1".
+   the selection `tube` and press **Create selection**. Material "Material 1".
 
 ![Material from the library](img/gui-07-material.png)
 

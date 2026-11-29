@@ -212,14 +212,16 @@ class Walk:
         combo.activated.emit(index)
         self.settle()
 
-    def click(self, x: float, y: float, ctrl: bool = False) -> None:
-        """Press and release the left button at the data position (x, y) [m]."""
+    def click(self, x: float, y: float) -> None:
+        """Press and release the left button at the data position (x, y) [m].
+
+        Plain clicks only (C2, M11.81): while a pick of several entities runs, a click adds
+        the entity or removes it if it is already picked.
+        """
         view = self.ctx.view
         for kind in ("button_press_event", "button_release_event"):
             px, py = view.axes.transData.transform((x, y)) + 1e-6
-            MouseEvent(
-                kind, view.canvas, px, py, button=1, modifiers=["ctrl"] if ctrl else None
-            )._process()
+            MouseEvent(kind, view.canvas, px, py, button=1)._process()
         self.settle()
 
     def key(self, key: Qt.Key, widget: QWidget | None = None) -> None:
@@ -250,12 +252,15 @@ class Walk:
 
     def new_selection(
         self, panel: Any, field: str, points: list[tuple[float, float]], name: str,
-        stop_before_create: str | None = None,
+        stop_before_create: str | None = None, exercise: bool = False,
     ) -> tuple[int, list[int]]:
-        """The pick icon, click the entities, type the name, "Create and use".
+        """The pick icon, click the entities, type the name, "Create selection".
 
-        With ``stop_before_create`` the PNG of that name is saved just before the button is
-        pressed (the strip shows the instruction, the count and the typed name).
+        Every click is a plain click: it adds the entity (C2, M11.81). With ``exercise`` the
+        rule is also tried: a click on empty space changes nothing and a click on a picked
+        entity removes it. With ``stop_before_create`` the PNG of that name is saved just
+        before the button is pressed (the strip shows the instruction, the count and the
+        typed name).
         """
         editor = panel.editors[field]
         self.ctx.view.canvas.draw()
@@ -264,15 +269,36 @@ class Walk:
         if editor.picking != "new" or editor.name_edit.text() != "":
             raise RuntimeError("the pick did not start with an empty name box")
         self.check_toolbar(editor.spec.selection_dims)
-        for index, (x, y) in enumerate(points):
-            self.click(x, y, ctrl=index > 0)
+        if not self.ctx.view.click_toggles:
+            self.note("a pick of several entities started but a click does not toggle")
+        print("new-selection strip:", editor.strip.instruction_label.text().replace("\n", " / "),
+              "| count:", editor.strip.count_label.text(),
+              "| button:", editor.strip.confirm_button.text())
+        for x, y in points:
+            self.click(x, y)
+        if exercise:
+            before = editor.picked()
+            self.click(5.0, 5.0)  # empty space
+            if editor.picked() != before:
+                self.note("a click on empty space changed the pick")
+            x, y = points[-1]
+            self.click(x, y)  # a picked entity: removed
+            removed = editor.picked()
+            print("exercise: picked", before, "| after a click on empty space:", before,
+                  "| after a click on a picked one:", removed)
+            if len(removed[1]) != len(before[1]) - 1:
+                self.note("a click on a picked entity did not remove it")
+            self.click(x, y)  # and again: added
+            if editor.picked() != before:
+                self.note("a second click did not add the entity again")
         dim, tags = editor.picked()
         editor.name_edit.setText(name)
         self.settle()
+        print("strip count:", editor.strip.count_label.text())
         if stop_before_create:
             self.shot(stop_before_create)
         if not editor.strip.confirm_button.isEnabled():
-            raise RuntimeError(f"'Create and use' is disabled for {name!r}")
+            raise RuntimeError(f"'Create selection' is disabled for {name!r}")
         editor.strip.confirm_button.click()
         self.settle()
         if editor.picking is not None:
@@ -292,15 +318,19 @@ class Walk:
 
     # -------------------------------------------------------------------- printing
     def tree_lines(self) -> list[str]:
-        """The model tree as ``indent name | summary`` lines (warning marks included)."""
+        """The model tree as ``indent name | dot | summary`` lines (the checklist dots of
+        C13: ``todo`` = yellow ring, ``done`` = green disc, ``mistake`` = red disc)."""
         lines: list[str] = []
+        state_of = self.issues.state_of if self.issues is not None else (lambda _i: None)
 
         def walk(item: QTreeWidgetItem, depth: int) -> None:
-            marked = item.data(0, Qt.ItemDataRole.UserRole + 1) is not None  # M11.78
-            mark = " [!]" if marked else ""
-            lines.append(f"{'  ' * depth}{item.text(0)}{mark}".ljust(34) + f"| {item.text(1)}")
-            if marked:
-                lines.append("      warning: " + item.toolTip(0).replace("\n", " / "))
+            state = state_of(item)
+            dot = f"[{state}]" if state else ""
+            lines.append(
+                f"{'  ' * depth}{item.text(0)}".ljust(34) + f"| {dot:<10}| {item.text(1)}"
+            )
+            if state:
+                lines.append("      tooltip: " + item.toolTip(1).replace("\n", " / "))
             for i in range(item.childCount()):
                 walk(item.child(i), depth + 1)
 
@@ -316,7 +346,18 @@ class Walk:
         print(f"Model dock title: {self.ctx.window.model_dock.windowTitle()}")
         for line in self.tree_lines():
             print(line)
+        self.print_issues()
         print("---")
+
+    def print_issues(self) -> None:
+        """The rows of the Issues list ("To do" rows first)."""
+        dock = getattr(self.ctx.window, "issues_dock", None)
+        table = dock.widget() if dock is not None else None
+        if table is None:
+            return
+        print("Issues list:", "(empty)" if table.rowCount() == 0 else "")
+        for row in range(table.rowCount()):
+            print("   ", " | ".join(table.item(row, c).text() for c in range(table.columnCount())))
 
     def print_panel(self, label: str, panel: Any = None) -> None:
         """Print the visible labels and buttons of the Properties panel (or of ``panel``)."""
@@ -364,6 +405,7 @@ def solve(walk: Walk) -> None:
     ctx = walk.ctx
     walk.trigger("solve.validate")
     print("validate:", walk.status(), "|", [i.message for i in ctx.solve.last_issues])
+    walk.print_issues()
     if errors(ctx.solve.last_issues):
         raise RuntimeError(f"validation errors: {ctx.solve.last_issues}")
     done: list[str] = []
@@ -403,6 +445,10 @@ def _v10_steps(walk: Walk) -> None:
     # 0. a new model
     walk.print_tree("new model")
     walk.shot("g01_start.png")
+    # Solve > Validate on an empty model lists every step still to do (M11.84)
+    walk.trigger("solve.validate")
+    print("validate on a new model:", walk.status())
+    walk.print_issues()
     menu_shot(walk, "g25_view_menu.png", "view")
 
     # 1.1 geometry: two rectangles
@@ -433,11 +479,13 @@ def _v10_steps(walk: Walk) -> None:
     walk.tree_action("loads", ("add_bc", "fixed_temperature"))
     print("status after Add Fixed Temperature:", walk.status())
     walk.print_panel("new Fixed Temperature 1")
+    walk.print_tree("V-10 with a new load that has no selection yet (a red dot)")
     walk.shot("g05a_v10_new_load.png")
     walk.new_selection(
         ctx.properties.panel, "selection", boxes["bottom"], "base",
-        stop_before_create="g05_v10_pick_base.png",
+        stop_before_create="g05_v10_pick_base.png", exercise=True,
     )
+    walk.print_tree("V-10 after the first load (its selection is set)")
     walk.set_function(("bcs", 0), "T", str(BASE_K))
     walk.print_panel("Fixed Temperature 1")
 
@@ -460,7 +508,7 @@ def _v10_steps(walk: Walk) -> None:
     editor.name_edit.setText("base")
     walk.settle()
     print("refused name message:", editor.name_error.text(),
-          "| 'Create and use' enabled:", editor.strip.confirm_button.isEnabled(),
+          "| 'Create selection' enabled:", editor.strip.confirm_button.isEnabled(),
           "| panel error:", ctx.properties.panel.error_text() or "(none)")
     walk.shot("g07_v10_name_refused.png")
     walk.key(Qt.Key.Key_Escape, editor.name_edit)  # Esc cancels the pick
@@ -490,6 +538,8 @@ def _v10_steps(walk: Walk) -> None:
     editor = walk.open_panel(("bcs", 2)).editors["selection"]
     editor.edit_button.click()
     walk.settle()
+    print("edit strip:", editor.strip.instruction_label.text().replace(chr(10), " / "),
+          "| buttons:", [b.text() for b in editor.strip.findChildren(QPushButton) if b.isVisible()])
     walk.shot("g08b_v10_edit_strip.png")
     editor.strip.cancel_button.click()
     walk.settle()
@@ -502,6 +552,20 @@ def _v10_steps(walk: Walk) -> None:
     walk.print_tree("V-10 with the new material (k not set)")
     walk.set_function(("materials", material), "k", str(K_T4))
     walk.shot("g09_v10_material.png")
+    # the Conductivity box with the choice Orthotropic (and back; one undo step each way)
+    mpanel = walk.open_panel(("materials", material))
+    kind = mpanel.kind_combo
+    kind.setCurrentIndex(kind.findData("orthotropic"))
+    kind.activated.emit(kind.currentIndex())
+    walk.settle()
+    walk.print_panel("Material, Orthotropic chosen")
+    walk.panel_shot("g09a_v10_material_orthotropic.png")
+    kind = walk.open_panel(("materials", material)).kind_combo
+    kind.setCurrentIndex(kind.findData("isotropic"))
+    kind.activated.emit(kind.currentIndex())
+    walk.settle()
+    walk.print_panel("Material, Isotropic chosen again")
+    print("k2 after going back:", ctx.document.model.materials[material].k2)
 
     walk.tree_action("regions", ("add_region", None))
     walk.print_panel("new part")
@@ -538,6 +602,22 @@ def _v10_steps(walk: Walk) -> None:
     walk.open_panel(("mesh_settings",))
     walk.shot("g12_v10_mesh.png")
     walk.print_panel("Mesh")
+    walk.print_tree("V-10 after the mesh")
+    # Mesh > Clear mesh removes the mesh (not an undo step); the next lines check that
+    menu_shot(walk, "g12a_mesh_menu.png", "mesh")
+    print("Mesh menu:", [a.text() for a in window.menus["mesh"].actions()])
+    undo_before = ctx.document.undo_stack.count() if hasattr(ctx.document, "undo_stack") else None
+    modified_before = getattr(ctx.document, "modified", None)
+    walk.trigger("mesh.clear")
+    print("status after Clear mesh:", walk.status(), "| mesh:", ctx.document.mesh,
+          "| Clear mesh enabled:", window.actions["mesh.clear"].isEnabled(),
+          "| undo steps before/after:", undo_before,
+          ctx.document.undo_stack.count() if undo_before is not None else None,
+          "| modified before/after:", modified_before, getattr(ctx.document, "modified", None))
+    walk.open_panel(("mesh_settings",))
+    walk.print_tree("V-10 after Mesh > Clear mesh")
+    walk.shot("g12b_v10_mesh_cleared.png")
+    generate_mesh(walk)
 
     # the Selections panel
     walk.open_panel(("selections", "cooled"))
@@ -556,7 +636,9 @@ def _v10_steps(walk: Walk) -> None:
     panel = walk.open_panel(("selections", "cooled"))
     panel.add_button.click()
     walk.settle()
-    print("add strip | toolbar:", walk.toolbar_mode())
+    print("add strip | toolbar:", walk.toolbar_mode(), "|",
+          panel.strip.instruction_label.text().replace(chr(10), " / "),
+          "| buttons:", [b.text() for b in panel.strip.findChildren(QPushButton) if b.isVisible()])
     walk.shot("g11b_v10_selection_add.png")
     walk.key(Qt.Key.Key_Escape, panel)
     print("after Esc: toolbar", walk.toolbar_mode(), "| picking:",
@@ -621,6 +703,8 @@ def _v10_steps(walk: Walk) -> None:
     walk.print_panel("Temperature 1, out of date")
     window.actions["edit.undo"].trigger()
     walk.settle()
+    walk.open_panel(("result", "Temperature 1"))
+    walk.print_panel("Temperature 1, after the undo")
     walk.print_tree("V-10 after the undo")
 
     # the results menu
@@ -793,11 +877,14 @@ def _v17_steps(walk: Walk) -> None:
     items = ctx.charts.history_items
     (item,) = items.items()
     (hpanel,) = [p for p in window.findChildren(HistoryPanel) if p.name == item.name]
+    print("history strip:", hpanel.strip.instruction_label.text().replace(chr(10), " / "),
+          "| count:", hpanel.strip.count_label.text(),
+          "| buttons:", [b.text() for b in hpanel.strip.findChildren(QPushButton) if b.isVisible()])
     print("history item:", item.name, "| picking:", hpanel.picking,
           "| toolbar:", walk.toolbar_mode())
     walk.shot("g23b_v17_history_pick.png", tree_bottom=True)
     walk.click(0.0, 0.0)
-    walk.click(L, 0.0, ctrl=True)
+    walk.click(L, 0.0)  # a plain click adds the second node
     print("history strip count:", hpanel.strip.count_label.text())
     hpanel.confirm_pick()
     walk.settle()

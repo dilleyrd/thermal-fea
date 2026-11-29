@@ -14,14 +14,19 @@ Start the program as described in [Installation](installation.md#start-the-progr
 - **Model** dock (top left): the model tree. It has two columns, the name and a summary of
   each item. The dock title shows the model, for example "Model — plate · planar · t 1 m · K"
   (name, planar or axisymmetric, the thickness of the parts, the temperature unit).
-  View > Summary column hides the second column. A small warning mark on an item means that
-  Validate would complain about it (a load with no selection, a part with no material, a
-  material with a property not set); hover over it to read the message. The marks follow
-  your edits.
+  View > Summary column hides the summary texts (the dots stay). A column of dots in front
+  of the summaries is a to-do list: a **yellow ring** is a step still to do, a **green
+  disc** a step done. The steps are Geometry (built), Parts (every part has a material),
+  Mesh (generated and current), Loads & Boundary Conditions (something sets the temperature
+  level), Initial Condition (transient analyses only; green from the start) and Results
+  (green when they match the model). A **red disc** is a mistake on one of your own items (a
+  load with no selection, for example), on that item only. Hover over a dot to read what is
+  to do or wrong. The dots follow your edits.
 - **Properties** dock (below it): the panel of the item selected in the tree.
 - **Viewport** (centre): the geometry, the mesh, load symbols and result plots.
 - **Messages** dock (bottom): the solver log. An **Issues** dock is tabbed with it and lists
-  the findings of validation. The View menu shows and hides the docks, and switches the
+  the steps still to do ("To do" rows) and then the mistakes and warnings found by
+  validation; it refreshes itself after every edit. The View menu shows and hides the docks, and switches the
   load symbols on and off ("Load symbols"), the part names on and off ("Part names"), the
   load values on and off ("Load values"), and chooses how the viewport is colored
   ("Color by": Part, Material or None). View > **Stretch** draws a slender model with one
@@ -33,11 +38,17 @@ Menus: File, Edit, View, Geometry, Mesh, Solve, Results, Tools, Help.
 
 ### Selecting in the viewport
 
-A click selects the item under the pointer (8 pixels of tolerance). Ctrl-click adds to or
-removes from the selection. A click on nothing clears it. A drag longer than 4 pixels
+A click selects the item under the pointer (8 pixels of tolerance) and only that item. A
+click on nothing clears it. A drag longer than 4 pixels
 selects by a box: boundaries must lie wholly inside the box, parts are chosen by their
 bounding box, elements by their centre. Changing the selection mode clears the selection.
-The mouse wheel zooms and the middle button pans.
+The mouse wheel zooms and the middle button pans. (To collect several entities, start a
+pick, below: a click then adds or removes.)
+
+**The mouse wheel in panels.** Over a panel the wheel scrolls it. A closed dropdown does
+not take the wheel (it opens with a click, and its list then scrolls), and a number box or
+slider takes it only after you have clicked into it, so scrolling never changes a value by
+accident.
 
 **Stretching the view.** A 1.2 mm wall over 2 m cannot be seen at true scale. Choose View >
 Stretch > "Stretch y × 20" (or x, or another factor from 2 to 100) to draw one axis longer;
@@ -57,9 +68,13 @@ the probe (which reports in the status bar), and the geometry dialogs.
 - The toolbar switches itself to the kind of entity the pick needs (a field that accepts
   boundaries or points starts in Boundary) and switches back afterwards. You do not choose
   the mode.
-- Ctrl-click adds or removes one entity. **Enter** confirms (the strip's button, for example
-  "Create and use"), **Esc** cancels and changes nothing. Starting another pick cancels the
-  running one: only one pick runs at a time.
+- In a pick of several entities a click adds the entity you click, and a click on one that
+  is already picked removes it. A click on empty space changes nothing, and a drag box adds
+  everything inside it. (A pick of one thing, such as the probe, takes the click as the
+  choice.) There is no Ctrl-click.
+- **Enter** confirms (the strip's button, for example "Create selection"), **Esc** cancels
+  and changes nothing. Starting another pick cancels the running one: only one pick runs
+  at a time.
 
 ## The workflow
 
@@ -125,12 +140,13 @@ Right-click Materials and choose Add material. The new material starts with ever
 0, which means "not set yet": Validate refuses a conductivity of 0, and a transient analysis
 also refuses a density or specific heat of 0. Each physical property has a mode box
 (Constant, Table or Expression) above its value; leave it on Constant for a constant. The
-conductivity is two fields: "Conductivity (along axis)" is the conductivity of an isotropic
-material, or along the material axis of a directional one; "Conductivity (across axis)" is
-the conductivity at right angles to it and its mode box starts at "Isotropic", which means
-the material has the same conductivity in every direction. Choose Constant and type a value
-only for a directional material (laminations, fibers); each part that uses it then sets
-the direction of the axis with its Material angle.
+**Conductivity** box starts with a choice, Isotropic or Orthotropic. Isotropic, the start,
+shows one row, "Conductivity k": the same conductivity in every direction. Orthotropic
+(laminations, fibers, layered boards) shows "k₁ along the material axis" and "k₂ across the
+axis", each with its own mode box; each part that uses the material then sets the direction
+of the axis with its Material angle (0 = along x). Changing the choice from Isotropic to
+Orthotropic copies k into k₂, and the way back drops k₂. Density ρ and specific heat c are
+in the **Heat storage** box, which a transient analysis uses.
 Tools > Material library... opens the built-in library ([Materials](materials.md)).
 To start from a library material, select the material, type part of a name in the "From
 library" box (built-in entries first, then your own marked "(user)"), and press Use library
@@ -141,8 +157,7 @@ for a material that never came from the library; the panel shows the source, and
 library values** brings an edited material back.
 
 Right-click Parts and choose Add part. A part "Part 1" appears; its panel has the fields
-Name, Selection, Material, Thickness and, only for a material with a conductivity across the
-axis, Material angle. Rename the part (for example "Plate").
+Name, Selection, Material, Thickness and, only for an orthotropic material, Material angle. Rename the part (for example "Plate").
 
 **The selection field.** Every load, part, contact, stream and mesh setting that applies to
 geometry does so through a named selection, and every such field looks the same: one row
@@ -157,9 +172,11 @@ a dropdown of the model's selections that fit with their sizes ("cooled · 1 bou
   status bar says "Selection change not applied".
 - **The crosshair icon (New selection)** picks a new selection in the view, as described
   under "Picking in the view". The toolbar goes to the right mode by itself (Boundary for
-  a load, Part for a part). Click the entities (Ctrl-click for more), type a name in the
+  a load, Part for a part). The strip explains that the entities you pick are saved as a
+  selection, a named set that this load uses and that other loads can reuse. Click the
+  entities (each click adds one, a click on a picked one removes it), type a name in the
   Name box (it starts empty; the button stays disabled until something is picked and the
-  name is valid and unused) and press **Create and use** (or Enter). The selection is made
+  name is valid and unused) and press **Create selection** (or Enter). The selection is made
   and the field uses it in one undo step. A name that is already used is refused with a red
   message under the box.
 - **The pencil icon (Edit)** changes the entities of the field's current selection. The strip
@@ -192,7 +209,7 @@ Add Symmetry, Add Adiabatic.
 Each load has a selection field that works as described for parts. Its label is the role:
 "Boundary" (a Fixed Temperature says "Boundary or point"; Heat Generation and Heat Power
 say "Part"). Press the crosshair icon, click the boundaries, type a name such as "base" or
-"cooled" and press Create and use. Selecting a load in the tree highlights its boundaries,
+"cooled" and press Create selection. Selecting a load in the tree highlights its boundaries,
 and the viewport shows load symbols. The labels of the fields carry their symbols:
 "Fluid temperature T∞", "Heat-transfer coefficient h", "Emissivity ε", "Temperature T".
 
@@ -256,12 +273,14 @@ typed text. Each row has a dropdown of the model's selections that fit (boundari
 points, with their sizes), the value box with its unit ("Element size [m]", or "Elements"
 for a count), and a cross to remove it. Press **+ Add** below the table to add a row: choose
 the selection, type the value and press Enter (or the check mark). Press **New…** to pick a
-new selection in the view (as for a selection field, ending with "Create and use"); a row
+new selection in the view (as for a selection field, ending with "Create selection"); a row
 for it is added and you type its value. Choosing another selection in an existing row waits
 for the check mark (Update) or Enter in the row's value box, which applies the whole row;
 the arrow (Revert) drops the change. The row you are editing is highlighted in the view.
 Press **Generate mesh** (or use Mesh > Generate mesh). The status bar
-reports the number of nodes and elements and the mesh is drawn in the viewport.
+reports the number of nodes and elements and the mesh is drawn in the viewport, and the dot
+of the Mesh node turns green. Mesh > **Clear mesh** removes the mesh again (it is disabled
+while there is none); it is not an undo step and it marks any results out of date.
 
 ### 5. Analysis settings and initial condition
 
@@ -303,8 +322,10 @@ solve will write (see "Files and where results are stored" below).
 
 ### 6. Validate and solve
 
-- Solve > **Validate** checks the model before solving and lists errors and warnings in
-  the Issues dock. Errors must be fixed first.
+- Solve > **Validate** checks the model before solving. It lists every step still to do
+  at once (the status bar says "To do: ...", and the Issues dock starts with "To do" rows,
+  the same steps as the yellow dots in the tree) and then the errors and warnings. Errors
+  must be fixed first.
 - Solve > **Solve** runs the analysis on its own thread. A window titled "Solving" shows
   the progress and stays open, with a "Finished" state, so you can read the residual chart.
 - Solve > **Cancel solve** stops a run. The steps already written are kept.
@@ -339,8 +360,8 @@ which redraw after a new solve.
 - **Nodal history...** adds an item "Nodal history 1" with the nodes that are selected in the
   view. If none are, its panel starts the pick at once. The panel lists the nodes ("node 412
   · (0.6, 0.2) m", each with a cross), the button **Pick nodes** (a pick in Node mode that
-  starts from the item's nodes; Ctrl-click adds or removes one; **Use nodes** or Enter
-  stores them), the quantity and **Plot**. The nodes are marked in the view with their
+  starts from the item's nodes; a click adds a node and a click on a picked node removes
+  it; **Use nodes** or Enter stores them), the quantity and **Plot**. The nodes are marked in the view with their
   numbers ("node 412"), the same numbers as the chart's legend.
 - **Path plot...** adds an item "Path 1" whose panel has two boxes. **Path** ("Where
   the values are taken, from A to B"): "Defined by" Two points (type A and B or press the

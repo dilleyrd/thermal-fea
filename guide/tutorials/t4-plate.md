@@ -63,15 +63,22 @@ Three habits save trouble:
 - Edges and faces are chosen from the panel of the object that needs them, in its selection
   field (a row labeled "Boundary" for edges, "Selection" in a part's panel for faces). Press
   the crosshair icon (**New selection**); the toolbar switches to the right mode by itself
-  and a yellow strip tells you what to click. Click, hold **Ctrl** to add more items, type a
-  name for the selection in the **Name** box (it starts empty) and press **Create and use**
-  (or Enter). **Esc** cancels the pick. The selection is created and used by the object in
-  one step.
+  and a yellow strip tells you what to click. The strip says that what you pick is saved as
+  a selection, a named set that this object uses and that others can reuse. Click an item
+  to add it (click it again to remove it; there is no Ctrl-click), type a name for the
+  selection in the **Name** box (it starts empty) and press **Create selection** (or Enter).
+  **Esc** cancels the pick. The selection is created and used by the object in one step.
 - A choice made in the dropdown of a selection field, by contrast, waits: the dropdown gets
   a colored border and a check mark (**Update**) and an arrow (**Revert**) appear. Press
   the check mark to apply the choice.
 - The tree has a second column that summarises each item, for example the conductivity of a
-  material or the number of nodes of the mesh. **View > Summary column** hides it.
+  material or the number of nodes of the mesh. **View > Summary column** hides the texts.
+  In front of the summaries a column of dots is your to-do list: a yellow ring marks a step
+  still to do (Geometry, Parts, Mesh, Loads & Boundary Conditions, Results), a green disc a
+  step done, and a red disc a mistake on one of your own items. Hover over a dot to read
+  what it means. Below, each step says which dot turns green.
+- The mouse wheel scrolls a panel; it changes a dropdown only once you have opened its
+  list, and a number box only once you have clicked into it.
 
 ## Steps
 
@@ -84,7 +91,7 @@ Three habits save trouble:
    Height = `0.8`. Press **OK**.
 4. After each OK the geometry is rebuilt by itself: the status bar shows "Building
    geometry..." and then "Geometry rebuilt". The tree node **Geometry** now lists
-   `rectangle1` and `rectangle2`.
+   `rectangle1` and `rectangle2`, and its dot turns green.
 5. Choose **View > Fit view** (or press **F**). The view is fitted only when the first shape
    appears, so the second rectangle may be partly out of sight until you do this.
 
@@ -96,11 +103,11 @@ curves.
 1. Right-click **Materials** and choose **Add material**. A node "Material 1" appears and its
    panel opens. A new material starts with every property at 0, which means "not set
    yet".
-2. In "Conductivity (along axis)" (mode Constant) type `52` and press Enter. Leave
-   "Conductivity (across axis)" on its mode "Isotropic": the plate has the same conductivity
-   in every direction. Density and specific heat do not affect a steady answer; they may
-   stay at 0. (Before you type the conductivity, the tree marks the material with a small
-   warning sign; hover over it to read why.)
+2. In the **Conductivity** box leave the choice on "Isotropic" (the plate has the same
+   conductivity in every direction); the one row there is "Conductivity k" (mode Constant).
+   Type `52` and press Enter. The **Heat storage** box ("Used by transient analyses
+   only.") holds "Density ρ" and "Specific heat c"; they do not affect a steady answer and
+   may stay at 0.
 
 ### 3. Assign it to the plate
 
@@ -109,9 +116,10 @@ curves.
    "Thickness". Its "Material" box already shows "Material 1". Type `Plate` in "Name" and
    press Enter.
 2. In the "Selection" field press the crosshair icon (**New selection**). The toolbar
-   switches to **Part** by itself. Click inside the lower rectangle, **Ctrl**-click inside
-   the upper one (the strip says "2 parts picked"). Type `plate` in the **Name** box and
-   press **Create and use**. The field now reads "plate · 2 parts".
+   switches to **Part** by itself. Click inside the lower rectangle and inside the upper
+   one (the strip says "2 parts picked"). Type `plate` in the **Name** box and
+   press **Create selection**. The field now reads "plate · 2 parts", and the dot of
+   **Parts** turns green.
 3. Leave "Thickness" at 1. ("Material angle" is hidden: the material is isotropic.)
 
 A part ties a material to some faces and, in a planar model, gives the depth of the plate
@@ -129,25 +137,27 @@ There are three. Each is added from the node **Loads & Boundary Conditions**.
 2. In the field labeled "Boundary or point" (a fixed temperature may also be put on points)
    press the crosshair icon (**New selection**). The toolbar switches to **Boundary** by
    itself. Click the bottom edge of the plate. The strip says "1 boundary picked". Type
-   `base` in the **Name** box and press **Create and use**. The field now reads
-   "base · 1 boundary".
+   `base` in the **Name** box and press **Create selection**. The field now reads
+   "base · 1 boundary". (Until then the load has a red dot, because it has no boundary; the
+   dot of **Loads & Boundary Conditions** is green, since a fixed temperature sets the
+   temperature level.)
 3. In "Temperature T" type `373.15` and press Enter (the unit shown is K).
 
 **Convection on the right and top edges.**
 
 1. Right-click **Loads & Boundary Conditions** and choose **Add > Add Convection**.
 2. In the field labeled "Boundary" press the crosshair icon. The right edge is two
-   boundaries (it is split at y = 0.2). Click the lower right edge, then hold **Ctrl** and
-   click the upper right edge and the top edge. The strip says "3 boundaries picked".
-   Type `cooled` in the **Name** box and press **Create and use**.
+   boundaries (it is split at y = 0.2). Click the lower right edge, then click the upper
+   right edge and the top edge. The strip says "3 boundaries picked".
+   Type `cooled` in the **Name** box and press **Create selection**.
 3. In "Heat-transfer coefficient h" type `750` and press Enter (W/(m² K)).
 4. In "Fluid temperature T∞" type `273.15` and press Enter (K).
 
 **Adiabatic on the left edge.**
 
 1. Right-click **Loads & Boundary Conditions** and choose **Add > Add Adiabatic**.
-2. In "Boundary" pick the lower left edge, **Ctrl**-click the upper left edge ("2 boundaries
-   picked"), type `left side` in the **Name** box and press **Create and use**.
+2. In "Boundary" pick the lower left edge, then click the upper left edge ("2 boundaries
+   picked"), type `left side` in the **Name** box and press **Create selection**.
 
 An adiabatic edge changes nothing: every edge without a condition is already insulated. The
 condition is there so that the model says what you meant, and so that the edge has a name.
@@ -165,17 +175,21 @@ Convection 1".
    box): linear triangles. The boxes below (Structured mesh, Refinements) stay empty.
 3. Press **Generate mesh** (or choose **Mesh > Generate mesh**). The status bar reports
    "Mesh generated: 1210 nodes, 2290 elements", and the mesh panel lists the same counts. The
-   mesh is drawn in the viewport.
+   mesh is drawn in the viewport, and the dot of **Mesh** turns green. (**Mesh > Clear mesh**
+   removes the mesh again if you want to start over.)
 
 ### 6. Solve
 
-1. Choose **Solve > Validate**. The status bar must say "Validation: no issues". If it lists
-   errors, fix them first; warnings alone do not stop a solve.
+1. Choose **Solve > Validate**. The status bar must say "Validation: no issues". If a
+   step is still to do, the status bar starts with "To do: ..." and lists every one (they are
+   the yellow dots in the tree); if it lists errors, fix them first; warnings alone do not
+   stop a solve.
 2. Choose **Solve > Solve**. A window titled "Solving" shows progress and ends in the state
    "Finished". It stays open until you close it. A linear steady case takes a moment.
    (The **Analysis Settings** node has the same Validate and Solve buttons.)
 3. A node "Temperature 1" appears under **Results** in the tree, with the summary "contour ·
-   current", and the temperature contour is drawn in the viewport. Click the node to see its
+   current", the dot of **Results** turns green and the temperature contour is drawn in the
+   viewport. Click the node to see its
    panel: a header ("Analysis", "Mesh", "Results written", "Status"), then "Field", "Levels",
    "Banded (otherwise smooth)", "Color scale", "Mesh overlay".
 

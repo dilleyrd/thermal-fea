@@ -15,7 +15,7 @@ to check the energy balance by hand; and how the answer changes with the mass fl
 The finished model is in [models/cold-plate.tfea](models/cold-plate.tfea); open it with
 **File > Open...** to compare with your own. If you have not used the program before, do
 [Tutorial 1](t4-plate.md) first: it explains the selection fields (the crosshair icon, the
-Name box, Create and use, and the Update check mark) used below in detail.
+Name box, Create selection, and the Update check mark) used below in detail.
 
 ## The problem
 
@@ -100,14 +100,14 @@ wheel if you cannot hit the edges later. A middle-button drag pans.
    "Heat Flux 1" appears and its panel opens.
 2. In the "Boundary" field press the crosshair icon (**New selection**); the toolbar goes
    to **Boundary** by itself. Click the top edge ("1 boundary picked"), type `top` in the
-   **Name** box and press **Create and use**.
+   **Name** box and press **Create selection**.
 3. In "Heat flux q" type `20000` and press Enter (W/m²). A positive flux heats the plate.
 
 **Insulated ends.**
 
 1. Right-click **Loads & Boundary Conditions** and choose **Add > Add Adiabatic**.
-2. In "Boundary" press the crosshair icon, pick the left edge, **Ctrl**-click the right edge
-   ("2 boundaries picked"), type `ends` in the **Name** box and press **Create and use**.
+2. In "Boundary" press the crosshair icon, pick the left edge, then click the right edge
+   ("2 boundaries picked"), type `ends` in the **Name** box and press **Create selection**.
 
 The bottom edge gets no load. It belongs to the stream, which you add next.
 
@@ -142,7 +142,7 @@ now complete.
 1. **Walls.** "Walls" is a list of boundary selections; it starts as "(none)". In its row
    press the crosshair icon (**New selection**); the toolbar goes to **Boundary** by itself.
    Click the bottom edge ("1 boundary picked"), type `wall` in the **Name** box and press
-   **Create and add**. The list now shows "wall · 1 boundary", with a pencil and a cross. This
+   **Create selection**. The list now shows "wall · 1 boundary", with a pencil and a cross. This
    is the edge the water cools.
 2. **Path.** In the **Path** box, in "Path", type `0, 0; 0.2, 0` and press Enter. The format
    is `x, y; x, y`, one pair per point, in metres. The label under the "Path" buttons reads

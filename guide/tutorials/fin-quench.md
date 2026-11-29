@@ -14,7 +14,7 @@ time; and how to check the result by hand.
 The finished model is in [models/fin-quench.tfea](models/fin-quench.tfea); open it with
 **File > Open...** to compare with your own. If you have not used the program before, do
 [Tutorial 1](t4-plate.md) first: it explains the selection fields (the crosshair icon, the
-Name box, Create and use, and the Update check mark) used below in detail.
+Name box, Create selection, and the Update check mark) used below in detail.
 
 ## The problem
 
@@ -90,8 +90,8 @@ wheel if you cannot hit the edges later. A middle-button drag pans.
    temperature" and press **OK**. (Cancel adds nothing.) The node "Correlation Convection
    1" appears and its panel opens; the three values are already in it.
 2. In the "Boundary" field press the crosshair icon (**New selection**). The toolbar goes to
-   **Boundary** by itself. Click the left long edge, **Ctrl**-click the right long edge
-   ("2 boundaries picked"), type `faces` in the **Name** box and press **Create and use**.
+   **Boundary** by itself. Click the left long edge, then click the right long edge
+   ("2 boundaries picked"), type `faces` in the **Name** box and press **Create selection**.
 3. A frame below the form shows the correlation you chose: the title "Vertical plate
    (Churchill–Chu)", its formula, its validity ("all Ra") and its characteristic length
    (the height).
@@ -141,8 +141,8 @@ temperature of `400` or `320`.
 **Insulated ends.**
 
 1. Right-click **Loads & Boundary Conditions** and choose **Add > Add Adiabatic**.
-2. In "Boundary" press the crosshair icon, pick the bottom edge, **Ctrl**-click the top edge
-   ("2 boundaries picked"), type `ends` in the **Name** box and press **Create and use**.
+2. In "Boundary" press the crosshair icon, pick the bottom edge, then click the top edge
+   ("2 boundaries picked"), type `ends` in the **Name** box and press **Create selection**.
 
 Three nodes now stand under **Loads & Boundary Conditions**: Correlation Convection 1,
 Radiation to Ambient 1 and Adiabatic 1. Their heat flows are reported under these names.
@@ -208,8 +208,8 @@ fail the test in most elements even when nothing jumps.
 
 1. Choose **Results > Nodal history...**. An item "Nodal history 1" appears under
    **Results** and its panel opens. Because no node was selected, the panel starts the
-   pick at once: the toolbar switches to **Node** by itself and a strip says "Click the
-   nodes in the view (Ctrl+click adds or removes one)."
+   pick at once: the toolbar switches to **Node** by itself and a strip says "Click a
+   node in the view to add it; click it again to remove it."
 2. Click a node near the middle of the plate. The strip counts "1 node picked". Press **Use
    nodes** (or Enter). The node is listed in the panel and marked in the view with its number
    ("node" and the number). Press **Plot**. A chart window shows the temperature of the node

@@ -5,8 +5,10 @@ the tutorial text, and lists every point of friction.* This file is that text. F
 step by step, compare each answer with the number given, and write every place where you
 got stuck, guessed, or were surprised into the friction log at the end.
 
-This is the third version of the text. It describes the window after the redesign of tasks
-M11.66 to M11.78 (the rules are in `docs/gui-conventions.md`). Every menu name, button
+This is the fourth version of the text. It describes the window after the redesign of tasks
+M11.66 to M11.84 (the rules are in `docs/gui-conventions.md`): the third review (2026-11-28)
+added the to-do checklist dots in the tree, clicks that add or remove, the Conductivity box
+of the Material panel, Mesh > Clear mesh and the rule for the mouse wheel. Every menu name, button
 text, field label and tree node below was read from the running window, and both
 procedures were run end to end by `scripts/walkthrough_screenshots.py`, which builds the
 real application without a screen, performs each step through the same widgets a click
@@ -18,7 +20,7 @@ window frame, and the fonts and spacing on your screen will differ a little. The
 is also a test (`tests/gui/test_end_to_end.py`). A session page with these steps and a
 friction log that is saved as you type was made for the earlier window
 (https://claude.ai/artifact/AVKWHDY1Pa6YZ22go6weAH, private); it is brought up to date with
-this text as the last part of task M11.79. No person has used the redesigned window yet, so
+this text as the last part of task M11.85. No person has used the redesigned window yet, so
 ease of use is exactly what the gate is meant to find.
 
 ## 0. Starting the GUI
@@ -41,18 +43,30 @@ it to the right mode and back.
 The model tree has two columns. The first column is the name, the second is a summary of
 the item (for example the conductivity of a material, or "3 boundaries · convection
 Convection 1" for a selection). View > **Summary column** hides and shows the second
-column. The title of the Model dock follows the model: "Model — Untitled · planar · K" for
-a new model, and "Model — Untitled · planar · t 1 m · K" once the parts have a thickness
-(the last item is the temperature unit).
+column (the texts only: the dots described next stay). The title of the Model dock follows
+the model: "Model — Untitled · planar · K" for a new model, and "Model — Untitled · planar ·
+t 1 m · K" once the parts have a thickness (the last item is the temperature unit).
 
-A small **warning mark** on a tree item means that Solve > Validate would complain about
-it. The tooltip of the item gives the message. In a new model "Loads & Boundary
-Conditions" carries one (a steady analysis needs a temperature reference), and after you
-draw the geometry "Parts" carries one (the areas have no part). The marks go away by
-themselves as you fix the model; they are updated a moment after each edit.
+**The dots are a to-do list.** A column of dots stands in front of the summary texts. A
+**yellow ring** marks a step that is still to do, a **green disc** a step that is done. The
+steps are **Geometry** (built and current), **Parts** (every part has a material), **Mesh**
+(generated and current), **Loads & Boundary Conditions** (something sets the temperature
+level: a fixed temperature, convection, radiation or a stream), **Initial Condition** (only
+while the analysis is transient; green from the start) and **Results** (green while the
+results match the model, yellow when there are none or they are out of date). Other items
+have no dot. A **red disc** marks a mistake on one of your own items (for example a load
+that has no selection yet), on that item only, never on a section. Hold the pointer over a
+dot: the tooltip says what is still to do ("To do: Generate the mesh"), what is done, or
+what is wrong. In a new model the dots on Geometry, Parts, Mesh, Loads & Boundary
+Conditions and Results are yellow; as you work through the steps below they turn green one
+by one, and Results turns green after the solve. The dots are updated a moment after each
+edit. Solve > **Validate** lists every step still to do at once ("To do: draw the geometry
+(Geometry menu); give every part a material (after the build); generate the mesh; ...") and
+the Issues tab shows them as "To do" rows at the top of its list, followed by any mistakes;
+the list refreshes itself after every edit, so the tree and the list agree.
 
-![A new model: the toolbar, the two-column tree with the folded line and one warning mark, the dock title.](img/gui-walkthrough/g01_start.png)
-*A new model: the toolbar, the two-column tree with the folded line and one warning mark, the dock title.*
+![A new model: the toolbar, the two-column tree with the folded line and the yellow dots of the to-do list, the dock title.](img/gui-walkthrough/g01_start.png)
+*A new model: the toolbar, the two-column tree with the folded line and the yellow dots of the to-do list, the dock title.*
 
 Things to know before you start:
 
@@ -65,7 +79,12 @@ Things to know before you start:
 - Property fields that are physical functions (conductivity, temperature, heat-transfer
   coefficient, ...) show a mode box (Constant, Table, Expression) above the value. A
   required field starts on "Constant": type the number. An optional field names its empty
-  mode by its meaning ("Isotropic").
+  mode by its meaning ("From network", "Use correlation").
+- **The mouse wheel scrolls the panel.** Over a closed dropdown, or over a number box or
+  slider you have not clicked into, the wheel scrolls the panel instead of changing the
+  field. A dropdown takes the wheel only once its list is open, and a number box or slider
+  only after you click into it. The view (zoom), the tree, tables and lists keep their
+  wheel.
 - An empty optional box shows grey hint text that says what empty means ("no limit",
   "suggested from the mesh").
 - Panels are made of **framed boxes**, each with a title and a one-line description.
@@ -87,12 +106,18 @@ Things to know before you start:
   (Revert) goes back. If you leave the panel with a change pending, it is dropped and the
   status bar says "Selection change not applied".
 - **Name every selection yourself.** The Name box of a new selection starts empty and
-  "Create and use" stays disabled until you type a valid name that is not yet used.
+  "Create selection" stays disabled until you type a valid name that is not yet used. The
+  strip that opens says what a selection is: the entities you pick are saved as a named
+  set that this load uses and that other loads can reuse.
 - **One way to pick in the view.** Whenever you pick (a new selection, the stream path,
   the nodes of a history, the probe, the geometry dialogs) a yellow strip in the panel
-  shows what to click and counts what you have picked ("2 boundaries picked"); Ctrl+click
-  adds or removes one entity. **Enter confirms and Esc cancels**, as do the strip's
-  buttons. What you picked is highlighted in the view.
+  shows what to click and counts what you have picked ("2 boundaries picked"). While you
+  pick several entities, **a click adds the entity you click, and a click on one that is
+  already picked removes it**; a click on empty space changes nothing, so a stray click
+  cannot lose your picks, and dragging a box adds everything inside it. There is no Ctrl
+  click. (When you pick one thing only, as with the probe, a click chooses it; outside a
+  pick, a click in Boundary, Part or Node mode just inspects the entity.) **Enter confirms
+  and Esc cancels**, as do the strip's buttons. What you picked is highlighted in the view.
 - The View menu has: Fit view, the docks (Model, Properties, Messages, Issues), a Stretch
   submenu, Summary column, Load symbols, Part names, Load values and a "Color by" submenu
   (Part, Material, None). The default is Part: each part is filled with its own color in
@@ -132,8 +157,10 @@ a vertex, and so a node, at (0.6, 0.2). This is what the example script does too
 4. The geometry is rebuilt by itself after each OK (the status bar says "Building
    geometry..." and then "Geometry rebuilt"). The model tree node "Geometry" now lists
    `rectangle1` and `rectangle2`; their summaries read "rectangle 0.6 × 0.2 m" and
-   "rectangle 0.6 × 0.8 m". "Parts" now carries a warning mark (the two areas have no part
-   yet) and so does "Loads & Boundary Conditions".
+   "rectangle 0.6 × 0.8 m". The dot of "Geometry" is green now ("Done: Built"); "Parts"
+   stays yellow (tooltip "To do: 2 areas have no part"), and so do Mesh, Loads & Boundary
+   Conditions and Results. The Issues tab lists three "To do" rows: Parts, Mesh and Loads &
+   Boundary Conditions.
 5. View > **Fit view** (or the key F). The viewport is fitted only when the first shape
    appears, so the second rectangle is partly out of view until you do this.
 
@@ -162,44 +189,54 @@ condition's own panel with the crosshair icon, and you give it a name.
 **Fixed temperature (bottom edge, 100 degC):**
 
 1. In the model tree, right-click **Loads & Boundary Conditions**. Choose **Add** >
-   **Add Fixed Temperature**. A node "Fixed Temperature 1" appears (with a warning mark: it
-   has no boundary yet) and its panel ("Fixed Temperature: Fixed Temperature 1") opens in
+   **Add Fixed Temperature**. A node "Fixed Temperature 1" appears (with a red dot: it has
+   no boundary yet; its tooltip reads "error: boundary condition 'Fixed Temperature 1'
+   refers to unknown selection ''" and the Issues tab shows the same as an "Error" row) and
+   its panel ("Fixed Temperature: Fixed Temperature 1") opens in
    Properties. The first row, labeled "Boundary or point", shows "(none)".
 
-![A new fixed temperature: the selection row shows "(none)" and the icons for a new and for an edited selection.](img/gui-walkthrough/g05a_v10_new_load.png)
-*A new fixed temperature: the selection row shows "(none)" and the icons for a new and for an edited selection.*
+![A new fixed temperature: the selection row shows "(none)" and the icons for a new and for an edited selection; the load has a red dot.](img/gui-walkthrough/g05a_v10_new_load.png)
+*A new fixed temperature: the selection row shows "(none)" and the icons for a new and for an edited selection; the load has a red dot.*
 2. Press the **crosshair** icon beside the dropdown (tooltip: "New selection: pick it in the
    view"). The toolbar switches to **Boundary** by itself (a fixed temperature may also be
-   put on points, but a pick starts on boundaries). A yellow strip opens under the row: "Click
-   the boundaries of the new selection in the view (Ctrl+click adds or removes one).", a
-   count, an empty "Name" box and the buttons "Create and use" and "Cancel".
+   put on points, but a pick starts on boundaries). A yellow strip opens under the row: "The
+   boundaries you pick are saved as a selection: a named set that this load uses and that
+   other loads can reuse. Click a boundary to add it; click it again to remove it.", a
+   count ("0 boundaries picked"), an empty "Name" box and the buttons "Create selection"
+   and "Cancel".
 3. Click the bottom edge of the plate (y = 0). The strip says "1 boundary picked" and the
-   edge is highlighted. Type `base` in "Name"; "Create and use" is now enabled. Press it
-   (or Enter). The dropdown now reads "base · 1 boundary" and the toolbar goes back to
-   **None**.
+   edge is highlighted. (Click it again and it is removed, "0 boundaries picked"; a click
+   on empty space changes nothing.) Type `base` in "Name"; "Create selection" is now
+   enabled. Press it (or Enter). The dropdown now reads "base · 1 boundary", the load's
+   dot is no longer red, the dot of "Loads & Boundary Conditions" is green (a fixed
+   temperature sets the temperature level) and the toolbar goes back to **None**.
 4. In "Temperature T" type `373.15` and press Enter (unit shown: K).
 
-![Picking the bottom edge: "1 boundary picked", the name typed, before "Create and use".](img/gui-walkthrough/g05_v10_pick_base.png)
-*Picking the bottom edge: "1 boundary picked", the name typed, before "Create and use".*
+(While the selection is still empty the load's dot is red and the dot of "Loads &
+Boundary Conditions" stays yellow, with the tooltip "To do: Fix 1 load marked in red": a
+load with a mistake does not count as done.)
+
+![Picking the bottom edge: "1 boundary picked", the name typed, before "Create selection".](img/gui-walkthrough/g05_v10_pick_base.png)
+*Picking the bottom edge: "1 boundary picked", the name typed, before "Create selection".*
 
 **Convection (right and top edges, h = 750, 0 degC):**
 
 1. Right-click **Loads & Boundary Conditions** > **Add** > **Add Convection**. The selection
    row is labeled "Boundary".
 2. Crosshair icon. The right edge is two curves (split at y = 0.2): click the lower right
-   edge, then hold **Ctrl** and click the upper right edge and the top edge. The strip says
-   "3 boundaries picked". Type the name `cooled`, press **Create and use**.
+   edge, then click the upper right edge and the top edge (each plain click adds one). The
+   strip says "3 boundaries picked". Type the name `cooled`, press **Create selection**.
 3. "Heat-transfer coefficient h": `750`, Enter (unit W/(m^2 K)).
 4. "Fluid temperature T∞": `273.15`, Enter (K).
 
-![The convection after "Create and use" and the two values.](img/gui-walkthrough/g06_v10_convection.png)
-*The convection after "Create and use" and the two values.*
+![The convection after "Create selection" and the two values.](img/gui-walkthrough/g06_v10_convection.png)
+*The convection after "Create selection" and the two values.*
 
 **Adiabatic (left edge):**
 
 1. Right-click **Loads & Boundary Conditions** > **Add** > **Add Adiabatic**.
-2. Crosshair icon, click the lower left edge, Ctrl-click the upper left edge ("2 boundaries
-   picked"), name `left side`, **Create and use**.
+2. Crosshair icon, click the lower left edge, click the upper left edge ("2 boundaries
+   picked"), name `left side`, **Create selection**.
 
 The viewport now shows load symbols with their value labels for the three conditions (the
 labels are drawn in front of the lines, so a highlight never hides them). Selecting a
@@ -210,13 +247,13 @@ condition in the tree highlights its boundaries.
 
 **A name that is used is refused.** Try it once: add another Adiabatic, press the crosshair,
 click any edge and type `base` in "Name". A red message under the box says "the selection
-name 'base' is already used" (shown once, here, and nowhere else) and "Create and use"
+name 'base' is already used" (shown once, here, and nowhere else) and "Create selection"
 stays disabled. Press Esc (or **Cancel**): the pick ends, nothing is stored. Then press Edit >
 Undo once to remove the extra Adiabatic condition (the "Add Adiabatic" step). To give a
 field a different set of entities later, use the pencil icon (below).
 
-![A used name is refused in red under the Name box; "Create and use" stays disabled.](img/gui-walkthrough/g07_v10_name_refused.png)
-*A used name is refused in red under the Name box; "Create and use" stays disabled.*
+![A used name is refused in red under the Name box; "Create selection" stays disabled.](img/gui-walkthrough/g07_v10_name_refused.png)
+*A used name is refused in red under the Name box; "Create selection" stays disabled.*
 
 **A changed choice waits for the check mark.** Select "Adiabatic 1" and choose "base · 1
 boundary" in its dropdown. The load does not change: the dropdown has an amber border and the
@@ -229,8 +266,9 @@ Do not apply it here.
 *A pending choice: amber border, the note, the check mark and the U-turn arrow.*
 
 **Editing the entities of a selection.** The pencil icon opens the same strip for the
-selection the field holds: "Change the boundaries of left side in the view (Ctrl+click adds
-or removes one).", with the entities already picked. **Save** rewrites the selection (every
+selection the field holds: "Change the boundaries of left side in the view. Click a
+boundary to add it; click it again to remove it.", with the entities already picked (a
+click on one of them takes it out). **Save** rewrites the selection (every
 load that uses it follows; the strip names the other users); **Save as new** needs a name
 and uses a new selection instead. Press **Cancel** now.
 
@@ -241,24 +279,38 @@ and uses a new selection instead. Press **Cancel** now.
 
 1. Right-click **Materials** > **Add material**. A material "Material 1" appears; all its
    properties start at 0, which means "not set yet". It has a color swatch beside it.
-2. In its panel set "Conductivity (along axis)" (mode Constant) to `52` and press Enter.
-   The next field, "Conductivity (across axis)", stays on "Isotropic" (empty means the same
-   conductivity in every direction). Density and specific heat do not affect a steady
-   answer; they may stay at 0. (A conductivity left at 0 is refused by Validate: "has a
-   conductivity that is not positive".) The summary column of the tree now reads
-   "k 52 W/(m K) · custom". The panel also has "From library" with "Use library values" and
-   "Restore library values".
+2. The panel has two boxes. **Conductivity** ("How well the material conducts heat.")
+   starts with the choice "Conductivity": **Isotropic** (the same conductivity in every
+   direction) or **Orthotropic** (one value along a material axis and another across it).
+   It starts on Isotropic, which shows one row, "Conductivity k" (mode Constant): type `52`
+   and press Enter. **Heat storage** ("Used by transient analyses only.") holds "Density ρ"
+   and "Specific heat c"; they do not affect a steady answer and may stay at 0. (A
+   conductivity left at 0 is refused by Validate: "has a conductivity that is not
+   positive".) The summary column of the tree now reads "k 52 W/(m K) · custom". The panel
+   also has "From library" with "Use library values" and "Restore library values".
 
-![Material 1 with k = 52 along the axis; the across-axis mode is "Isotropic"; the summary says "custom".](img/gui-walkthrough/g09_v10_material.png)
-*Material 1 with k = 52 along the axis; the across-axis mode is "Isotropic"; the summary says "custom".*
+![Material 1 with k = 52 in the Conductivity box (Isotropic) and the Heat storage box; the summary says "custom".](img/gui-walkthrough/g09_v10_material.png)
+*Material 1 with k = 52 in the Conductivity box (Isotropic) and the Heat storage box; the summary says "custom".*
+
+   Choosing **Orthotropic** (optional here; choose Isotropic again afterwards, each choice
+   is one undo step) replaces the row by "k₁ along the material axis" and "k₂ across the
+   axis", each with its own Constant/Table/Expression, and a note: "The material axis is
+   the Material angle of each part that uses this material (0 = along x)." Going from
+   Isotropic to Orthotropic copies k into k₂, and going back drops k₂.
+
+![The Conductivity box with Orthotropic chosen: k₁ along the material axis, k₂ across the axis and the note about the Material angle (the whole panel).](img/gui-walkthrough/g09a_v10_material_orthotropic.png)
+*The Conductivity box with Orthotropic chosen: k₁ along the material axis, k₂ across the axis and the note about the Material angle (the whole panel).*
 3. Right-click **Parts** > **Add part**. A part "Part 1" appears and its panel ("Part")
    opens. Its fields are "Name", "Selection", "Material" and "Thickness". ("Material
-   angle" appears only when the material has a conductivity across the axis.) "Material"
+   angle" appears only when the material is orthotropic.) "Material"
    already holds "Material 1". Replace "Name" with `Plate` and press Enter (or right-click
    the part in the tree > **Rename**).
-4. In the "Selection" field press the crosshair. The toolbar switches to **Part**; click
-   inside the lower rectangle, Ctrl-click inside the upper one ("2 parts picked"). Type
-   the name `plate` and press **Create and use**. "Thickness" stays 1.
+4. In the "Selection" field press the crosshair. The toolbar switches to **Part**; the
+   strip reads "The parts you pick are saved as a selection: a named set that this part
+   uses and that other parts can reuse. Click a part to add it; click it again to remove
+   it." Click inside the lower rectangle and inside the upper one ("2 parts picked"). Type
+   the name `plate` and press **Create selection**. "Thickness" stays 1. The dot of
+   "Parts" turns green ("Done: Every part has a material").
 5. The part's swatch color is the color of its surfaces in the viewport. Switch View >
    **Color by** to Material and back to Part to see the viewport follow. View > **Part
    names** shows the part name ("Plate") on the part.
@@ -282,7 +334,19 @@ and uses a new selection instead. Press **Cancel** now.
    shape" "Triangles".
 3. Press **Generate mesh** (or Mesh > **Generate mesh**). The status bar reports
    "Mesh generated: 1210 nodes, 2290 elements". The mesh is drawn in the viewport, and
-   "Statistics and quality" lists the counts and the element quality.
+   "Statistics and quality" lists the counts and the element quality. The dot of "Mesh"
+   turns green ("Done: Meshed").
+4. *Optional.* Mesh > **Clear mesh** removes the mesh again: it leaves the view, the
+   Mesh summary reads "not meshed" and its dot is yellow ("To do: Generate the mesh"). The
+   command is greyed out while there is no mesh. It is not an undo step and does not mark
+   the model as changed; any results are marked out of date, as after Rebuild geometry.
+   Press **Generate mesh** again before you go on.
+
+![The Mesh menu: Generate mesh and Clear mesh.](img/gui-walkthrough/g12a_mesh_menu.png)
+*The Mesh menu: Generate mesh and Clear mesh.*
+
+![After Clear mesh: the mesh is gone from the view and the Mesh dot is yellow again.](img/gui-walkthrough/g12b_v10_mesh_cleared.png)
+*After Clear mesh: the mesh is gone from the view and the Mesh dot is yellow again.*
 
 ![The Mesh panel before meshing, all five boxes (the panel is taller than the dock; this is the whole panel).](img/gui-walkthrough/g11a_v10_mesh_panel.png)
 *The Mesh panel before meshing, all five boxes (the panel is taller than the dock; this is the whole panel).*
@@ -293,36 +357,40 @@ and uses a new selection instead. Press **Cancel** now.
 ### 1.5 Expected model tree (before the solve)
 
 The tree should read like this. The first column is the item and the second, after the
-bar, is its summary (the bar is only drawn here to separate the columns). Selections are
-listed in alphabetical order, with "all" last. Geometry names are those of the optional
-rename. No item carries a warning mark any more.
+bar, is its summary (the bar is only drawn here to separate the columns), and the dot
+column sits between them: `(green)` is a green disc and `(yellow)` a yellow ring. Selections
+are listed in alphabetical order, with "all" last. Geometry names are those of the optional
+rename. Before the solve every step is green except Results; no item has a red dot.
 
 ```
 Model — Untitled · planar · t 1 m · K          (title of the Model dock)
 
-Geometry                       | 2 steps
-  lower strip                  | rectangle 0.6 × 0.2 m
-  upper strip                  | rectangle 0.6 × 0.8 m
-Parts                          | 1
-  Plate                        | Material 1 · t 1 m
-Selections                     | 5
-  base                         | 1 boundary · fixed temperature Fixed Temperature 1
-  cooled                       | 3 boundaries · convection Convection 1
-  left side                    | 2 boundaries · adiabatic Adiabatic 1
-  plate                        | 2 parts · part Plate
-  all                          | 2 parts · unused
-Materials                      | 1
-  Material 1                   | k 52 W/(m K) · custom
-Mesh                           | T3 · 0.025 m · 1 210 nodes · 2 290 elements · current
-Initial Condition              | uniform 293.15 K
-Loads & Boundary Conditions    | 3
-  Fixed Temperature 1          | Fixed Temperature · T 373.15 K → base
-  Convection 1                 | Convection · h 750 W/(m^2 K), T∞ 273.15 K → cooled
-  Adiabatic 1                  | Adiabatic → left side
-Contacts · Flow · Enclosures   | none          (one dimmed line)
-Analysis Settings              | steady
-Results
+Geometry                       (green)  | 2 steps
+  lower strip                           | rectangle 0.6 × 0.2 m
+  upper strip                           | rectangle 0.6 × 0.8 m
+Parts                          (green)  | 1
+  Plate                                 | Material 1 · t 1 m
+Selections                              | 5
+  base                                  | 1 boundary · fixed temperature Fixed Temperature 1
+  cooled                                | 3 boundaries · convection Convection 1
+  left side                             | 2 boundaries · adiabatic Adiabatic 1
+  plate                                 | 2 parts · part Plate
+  all                                   | 2 parts · unused
+Materials                               | 1
+  Material 1                            | k 52 W/(m K) · custom
+Mesh                           (green)  | T3 · 0.025 m · 1 210 nodes · 2 290 elements · current
+Initial Condition                       | uniform 293.15 K
+Loads & Boundary Conditions    (green)  | 3
+  Fixed Temperature 1                   | Fixed Temperature · T 373.15 K → base
+  Convection 1                          | Convection · h 750 W/(m^2 K), T∞ 273.15 K → cooled
+  Adiabatic 1                           | Adiabatic → left side
+Contacts · Flow · Enclosures            | none          (one dimmed line)
+Analysis Settings                       | steady
+Results                        (yellow) |
 ```
+
+Initial Condition has no dot in a steady analysis. The Issues tab is empty here. The
+tooltip of the yellow Results dot reads "To do: Solve".
 
 The order of the top-level sections is: Geometry, Parts, Selections, Materials, Mesh,
 Initial Condition, Loads & Boundary Conditions, then "Contacts · Flow · Enclosures" (one
@@ -338,14 +406,19 @@ uses it.
 ### 1.6 Solve
 
 1. Solve > **Validate**. The status bar must say "Validation: no issues" (or list only
-   warnings; any error must be fixed first).
+   warnings; any error must be fixed first). If a step is still to do, the status bar
+   starts with "To do: ..." and lists them all (followed by the count of errors and
+   warnings when there are any, never by "no issues"), and the Issues tab shows "To do"
+   rows at the top; Validate no longer stops at the first missing step. (In a new model it
+   lists the four steps before Results.)
 2. Solve > **Solve**. A window titled "Solving" shows the progress and ends with a
    "Finished" state; it stays open until you close it. A linear steady case takes a moment.
 
 ![The Solving window at the end of the steady solve.](img/gui-walkthrough/g13_v10_solving.png)
 *The Solving window at the end of the steady solve.*
 3. A node "Temperature 1" appears under **Results** in the tree, with the summary
-   "contour · current", and the temperature contour is drawn in the viewport. A contour is
+   "contour · current", the dot of "Results" turns green ("Done: The results match the
+   model") and the temperature contour is drawn in the viewport. A contour is
    a saved item of the model like any other: it is stored in the model file and each change
    to it is an undo step. (The contour starts banded with 12 levels. Click the node to see
    its panel. It starts with a header of four lines: "Analysis: steady", "Mesh: T3 ·
@@ -388,8 +461,10 @@ Do these after the solve; none of them changes the answer.
    and, afterwards, switched back.
 2. **Tree and dock title.** The section order and the summaries are as in 1.5. The dock
    title reads "Model — Untitled · planar · t 1 m · K". View > **Summary column** hides the
-   second column and shows it again. The dimmed "Contacts · Flow · Enclosures" line has the
-   three menu entries named in 1.5. Warning marks appear and disappear as described in 0.
+   texts of the second column and shows them again; the dots stay in both cases. The dimmed
+   "Contacts · Flow · Enclosures" line has the three menu entries named in 1.5. The dots
+   turn from yellow to green as described in 0 and in the steps above, and the Issues tab
+   lists the steps still to do and refreshes itself after every edit.
 3. **Geometry.** Clicking a step highlights what it owns. Renaming a step (right-click >
    **Rename**, or in place) keeps the model valid. Undo restores the old name.
 4. **Parts.** The part is called "Plate"; the panel fields are Name, Selection, Material,
@@ -398,7 +473,9 @@ Do these after the solve; none of them changes the answer.
 5. **Selection field.** One row with the role as label and a dropdown "name · N boundaries".
    A new selection is picked with the crosshair, in a strip with an instruction, a count
    ("1 boundary picked", "3 boundaries picked", "2 parts picked") and an empty Name box. A
-   used name is refused in red once, under the box. A changed dropdown waits for the check
+   used name is refused in red once, under the box. In every pick of several entities a
+   click adds the clicked entity and a click on a picked one removes it; empty space does
+   nothing; there is no Ctrl+click. A changed dropdown waits for the check
    mark (amber border, "Not applied ..."), and leaving the panel drops it with the status
    message "Selection change not applied". The pencil icon edits the entities (Save, Save as
    new). Enter confirms and Esc cancels a pick.
@@ -408,8 +485,8 @@ Do these after the solve; none of them changes the answer.
    Convection 1": press it and the tree jumps to that load), the buttons "Add from
    viewport" and "Remove from viewport", and "Delete" (greyed out while the selection is
    used; the tooltip names the users). The two viewport buttons open the same pick strip as
-   in 1.2 ("Click the boundaries to add to 'cooled' in the view ..." with "Add" and
-   "Cancel"); Esc cancels. Rename it to `cooled sides` in the panel: the load summary then
+   in 1.2 ("Click the boundaries to add to 'cooled' in the view; click one again to leave
+   it out." with "Add" and "Cancel"); Esc cancels. Rename it to `cooled sides` in the panel: the load summary then
    reads "→ cooled sides" (users follow). Undo it. With the focus on the tree, Page Down and
    Page Up step to the next and previous selection.
 
@@ -424,7 +501,9 @@ Do these after the solve; none of them changes the answer.
    source line "Values from the built-in library: <entry>". Change its conductivity: the
    summary reads "· edited", and **Restore library values** is enabled and brings it back.
    Then Edit > Undo until "Material 2" is gone. A new material with every value at 0 shows
-   "k 0 W/(m K) · custom"; no warning mark was seen on it while no part used it.
+   "k 0 W/(m K) · custom"; no red dot was seen on it while no part used it (Validate checks
+   the materials that parts use). The Conductivity box offers Isotropic and Orthotropic as
+   described in 1.3, and the "Heat storage" box says "Used by transient analyses only."
 8. **Form labels.** Nothing in V-10 uses the value tables (see V-17 for "Boundary
    divisions" and "Structured parts"); open the Initial Condition panel: "Kind" offers
    "Uniform", "Expression of x and y", "Per part" and "From a results file", and the panel
@@ -457,8 +536,10 @@ Do these after the solve; none of them changes the answer.
   of the result shows "Status: out of date (1 change)" and a yellow box: "These results
   are out of date: the model changed since the solve (1)." and the line "• Load Convection
   1: Heat-transfer coefficient h 750 W/(m^2 K) → 800 W/(m^2 K)". The mesh stays valid
-  (its summary still ends "current"). Edit > **Undo** returns it to 750 and the results
-  are "current" again.
+  (its summary still ends "current"). The dot of "Results" is yellow ("To do: Solve
+  again: the results are out of date"). Edit > **Undo** returns it to 750 and the results
+  are "current" again (the contour's summary and its panel say so; the scripted run still
+  saw the Results dot yellow after the undo, see friction 19).
 
 ![h changed to 800: the result is out of date, the change is listed and the title says so.](img/gui-walkthrough/g15_v10_out_of_date.png)
 *h changed to 800: the result is out of date, the change is listed and the title says so.*
@@ -495,8 +576,9 @@ along the slab and the automatic time step. Using the procedure below the script
 File > **New** (or start the program afresh). A new model is a planar analysis, which V-17
 needs. (Analysis Settings > "Geometry type" changes it to axisymmetric.) The Model dock
 title reads "Model — Untitled · planar · K" and the tree is the empty one: every section
-shows "0" or its default, "Contacts · Flow · Enclosures" is one dimmed line, and "Loads &
-Boundary Conditions" carries a warning mark.
+shows "0" or its default, "Contacts · Flow · Enclosures" is one dimmed line, and the dots
+of Geometry, Parts, Mesh, Loads & Boundary Conditions and Results are yellow (no dot on
+Initial Condition while the analysis is steady).
 
 ### 2.2 Geometry
 
@@ -514,13 +596,13 @@ return.
 The mesh needs one selection per group of boundaries that get an element count, and the
 loads create them. Use three conditions, as for V-10 (right-click **Loads & Boundary
 Conditions** > **Add** > ...; for each, the crosshair in the "Boundary" row, click, type the
-name in "Name", **Create and use**):
+name in "Name", **Create selection**):
 
 1. **Add Convection**: pick the right edge (x = 0.05), name it `cooled end`.
    "Heat-transfer coefficient h" `500`, "Fluid temperature T∞" `300`.
 2. **Add Symmetry**: pick the left edge (x = 0), name it `symmetry plane`. (A symmetry or an
    adiabatic edge has the same effect; the model asks for symmetry at x = 0.)
-3. **Add Adiabatic**: pick the bottom edge, Ctrl-click the top edge ("2 boundaries picked"),
+3. **Add Adiabatic**: pick the bottom edge, click the top edge ("2 boundaries picked"),
    name them `long sides`. This condition changes nothing physically; it exists to give the
    mesh settings a selection for the two long sides. (You can instead make that selection
    in the mesh panel with the "⌖ New..." button of the "Boundary divisions" table, see
@@ -528,12 +610,12 @@ name in "Name", **Create and use**):
 
 ### 2.4 Material and part
 
-1. **Materials** > **Add material**. In its panel set "Conductivity (along axis)" `50`,
-   "Density" `7800`, "Specific heat" `500` (each: mode Constant, type, Enter). Leave
-   "Conductivity (across axis)" on "Isotropic".
+1. **Materials** > **Add material**. In its panel set "Conductivity k" `50` (box
+   Conductivity, choice Isotropic), "Density ρ" `7800` and "Specific heat c" `500` (box
+   Heat storage; this transient analysis needs both) (each: mode Constant, type, Enter).
 2. **Parts** > **Add part**. Rename it `Slab` (the "Name" field, or right-click > **Rename**).
    In "Selection": the crosshair, click inside the strip ("1 part picked"), type the name
-   `slab` in "Name", **Create and use**. "Material" is "Material 1".
+   `slab` in "Name", **Create selection**. "Material" is "Material 1".
 
 ![V-17 with its three loads, named selections and the part "Slab".](img/gui-walkthrough/g18_v17_model.png)
 *V-17 with its three loads, named selections and the part "Slab".*
@@ -575,7 +657,7 @@ name in "Name", **Create and use**):
    ("Geometry type" "Planar", "Analysis type"), **Time**, **Time stepping**, **Integration
    (advanced)**, **Results to store** and **Convergence (advanced)**. In "Analysis type"
    choose `Transient` (the other entry is "Steady"). The boxes Time, Time stepping, Integration and
-   Results to store appear.
+   Results to store appear, and "Initial Condition" gets a green dot (its default is valid).
 2. "End time" `195`, Enter.
 3. "Output steps": choose `At given times` (the others are "All steps" and "Every n-th
    step"). "Output times": `39, 195`, Enter. (The step at 0 s, the initial state, is always
@@ -607,30 +689,31 @@ name in "Name", **Create and use**):
 ```
 Model — Untitled · planar · t 1 m · K          (title of the Model dock)
 
-Geometry                       | 1 steps
-  rectangle1                   | rectangle 0.05 × 0.005 m
-Parts                          | 1
-  Slab                         | Material 1 · t 1 m
-Selections                     | 5
-  cooled end                   | 1 boundary · convection Convection 1, mesh: divisions
-  long sides                   | 2 boundaries · adiabatic Adiabatic 1, mesh: divisions
-  slab                         | 1 part · part Slab, mesh: structured parts
-  symmetry plane               | 1 boundary · symmetry Symmetry 1, mesh: divisions
-  all                          | 1 part · unused
-Materials                      | 1
-  Material 1                   | k 50 W/(m K) · custom
-Mesh                           | T3 · 0.005 m · 82 nodes · 80 elements · current
-Initial Condition              | uniform 400 K
-Loads & Boundary Conditions    | 3
-  Convection 1                 | Convection · h 500 W/(m^2 K), T∞ 300 K → cooled end
-  Symmetry 1                   | Symmetry → symmetry plane
-  Adiabatic 1                  | Adiabatic → long sides
-Contacts · Flow · Enclosures   | none          (one dimmed line)
-Analysis Settings              | transient 0–195 s
-Results
+Geometry                       (green)  | 1 step
+  rectangle1                            | rectangle 0.05 × 0.005 m
+Parts                          (green)  | 1
+  Slab                                  | Material 1 · t 1 m
+Selections                              | 5
+  cooled end                            | 1 boundary · convection Convection 1, mesh: divisions
+  long sides                            | 2 boundaries · adiabatic Adiabatic 1, mesh: divisions
+  slab                                  | 1 part · part Slab, mesh: structured parts
+  symmetry plane                        | 1 boundary · symmetry Symmetry 1, mesh: divisions
+  all                                   | 1 part · unused
+Materials                               | 1
+  Material 1                            | k 50 W/(m K) · custom
+Mesh                           (green)  | T3 · 0.005 m · 82 nodes · 80 elements · current
+Initial Condition              (green)  | uniform 400 K
+Loads & Boundary Conditions    (green)  | 3
+  Convection 1                          | Convection · h 500 W/(m^2 K), T∞ 300 K → cooled end
+  Symmetry 1                            | Symmetry → symmetry plane
+  Adiabatic 1                           | Adiabatic → long sides
+Contacts · Flow · Enclosures            | none          (one dimmed line)
+Analysis Settings                       | transient 0–195 s
+Results                        (yellow) |
 ```
 
-No item carries a warning mark. After the solve, "Results" holds "Temperature 1 | contour ·
+Initial Condition has a dot here because the analysis is transient. No item has a red dot.
+After the solve the Results dot is green and "Results" holds "Temperature 1 | contour ·
 current".
 
 ### 2.8 Solve and compare
@@ -656,9 +739,9 @@ current".
    **Results**, like the contour; each has its own panel.
    - Results > **Nodal history...** adds an item "Nodal history 1" and opens its panel,
      which starts picking nodes by itself (the toolbar switches to **Node**). The strip
-     says "Click the nodes in the view (Ctrl+click adds or removes one)." and counts
+     says "Click a node in the view to add it; click it again to remove it." and counts
      "0 nodes picked"; the buttons are "Use nodes" and "Cancel". Click the node at the
-     centre (0, 0) and Ctrl-click the node at the surface (0.05, 0): "2 nodes picked". Press
+     centre (0, 0) and the node at the surface (0.05, 0): "2 nodes picked". Press
      **Use nodes** (or Enter). The panel then lists "node 0 · (0, 0) m" and "node 1 ·
      (0.05, 0) m" each with ✕, with the checkbox "Show the nodes in the view", the button
      "Pick nodes" (to change them), "Quantity" "Temperature" and **Plot**. The nodes are
@@ -696,7 +779,8 @@ current".
 1. **Toolbar.** None, Point, Boundary, Part, Node, Element. The picks above switch it to
    Boundary, Part and Node themselves and back to None afterwards.
 2. **Tree and dock title.** The tree is as in 2.7. The "Analysis Settings" summary reads
-   "transient 0–195 s" after step 2.6, and the "Initial Condition" summary "uniform 400 K".
+   "transient 0–195 s" after step 2.6, and the "Initial Condition" summary "uniform 400 K"
+   with a green dot.
    The "Mesh" summary reads "T3 · 0.005 m · 82 nodes · 80 elements · current" and turns
    "out of date" when you change a mesh setting.
 3. **Geometry.** Click `rectangle1`: the strip is highlighted. Rename it (for example
@@ -748,7 +832,7 @@ current".
 
 Found by the scripted runs and by reading the code; none confirmed on a real screen. The
 list is the one of the second version of this text, with what the redesign (tasks M11.66 to
-M11.78) resolved marked as resolved.
+M11.84) resolved marked as resolved.
 
 1. (Resolved in M10.4: Tools > Units... sets the temperature and all other units.)
 2. (Resolved in M11.69 and M11.70: a pick switches the toolbar to the entity it needs,
@@ -757,14 +841,15 @@ M11.78) resolved marked as resolved.
 3. The viewport is fitted only when the first shape appears; later shapes may lie outside
    the view until "Fit view". (Open. The scripted run confirms it: after the second
    rectangle the y range is -0.17 to 0.37 m for a plate that is 1 m high.)
-4. (Resolved in M11.70: the Name box of a new selection starts empty and "Create and use"
+4. (Resolved in M11.70: the Name box of a new selection starts empty and "Create selection"
    stays disabled until a valid unused name is typed, so a default name is never kept by
-   accident. Whether typing a name is natural is still for the review to say.)
+   accident. Whether typing a name is natural is still for the review to say. Since M11.81
+   the strip also says what a selection is, which the third review found missing.)
 5. File > New builds the empty geometry on the gmsh thread; harmless but visible as
    "Building geometry..." in the status bar. (Open, not changed by the redesign.)
 6. A new material starts with every property at 0 (owner's decision, 2026-11-24); a steady
-   solve needs the conductivity, a transient one all three. (Open by decision. Task M11.78
-   marks problems in the tree, but with no part yet no mark was seen on
+   solve needs the conductivity, a transient one all three. (Open by decision. The
+   checklist dots do not mark it either: with no part yet no red dot was seen on
    "Material 1 | k 0 W/(m K)"; Validate does refuse it once a part uses it.)
 7. Results > Probe reads a pixel, not a coordinate. (Open. The probe now uses the common
    pick strip, "Click in the view to read values · Esc to stop.", task M11.69.)
@@ -795,7 +880,36 @@ Seen in the screenshot run of 2026-11-28 (offscreen, so check them on the screen
     conventions (C2) give "Click to read values · Esc to stop".
 18. After a chart window of a nodal history is closed, the next edit of the model prints
     "RuntimeError: ... ChartWindow already deleted" from `history_tools.py` (in the
-    terminal; no dialog). The window works on, but the message should not appear.
+    terminal; no dialog). The window works on, but the message should not appear. (Not
+    seen again in the run of 2026-11-28, which keeps the chart windows open; not checked.)
+
+Resolved by the tasks M11.80 to M11.84 after the third review (2026-11-28):
+
+- (Resolved in M11.84: the warning marks followed whatever Validate could check at the
+  moment, so a new model marked only "Loads & Boundary Conditions" while Validate said
+  "Build the geometry before validating". The to-do dots show every step, Validate lists
+  them all, and the Issues list refreshes after edits.)
+- (Resolved in M11.81: a click replaced the whole pick and only Ctrl+click added; now a
+  click adds or removes, and one stray click cannot lose the picks.)
+- (Resolved in M11.82: "Isotropic" sat in the same dropdown as Constant, Table and
+  Expression, and it was not clear in which axes the two conductivities were given; the
+  Conductivity box asks Isotropic or Orthotropic and names the axis.)
+- (Resolved in M11.80: the wheel changed a dropdown under the pointer, for example Mesh >
+  Element order from Linear to Quadratic; now it scrolls the panel.)
+- (Resolved in M11.83: a generated mesh could be removed only by rebuilding the geometry;
+  Mesh > Clear mesh does it.)
+
+Seen in the scripted run after M11.84 (offscreen; check them on the screen):
+
+19. (Resolved in M11.85: after an edit and its undo the contour said "current" but the
+    Results dot stayed yellow; the dot now uses the same comparison as the contour.)
+20. (Resolved in M11.85: "Loads & Boundary Conditions" turned green while its only load
+    had no selection; a load with a mistake now keeps the step to do.)
+21. (Resolved in M11.85: Validate's status line on a new model said "To do: ..." and
+    "Validation: no issues" together; it now lists the steps, then any errors.)
+22. Cosmetic: after choosing Orthotropic the k₁ box showed "52.0" while the k₂ box showed
+    "52" in the scripted run (probably the text the script typed; check on screen). (The
+    Geometry summary's "1 steps" is resolved in M11.85: "1 step".)
 
 ## 5. Friction log (fill in)
 
