@@ -1177,6 +1177,21 @@ window (no form, no Add action, no editor for their surfaces).
       position (radial and hoop conductivity in a circular part, Fluent's
       cylindrical-orthotropic option). It would need a formula in `docs/theory.md` and a
       Data-model entry from the owner; recorded here in case the owner wants it later.
+30. **The mouse wheel scrolls the panel, not the field under the cursor.** Found: in a
+    panel the wheel scrolls the panel over empty space but changes a dropdown's choice
+    when the cursor happens to be over it (Mesh › Element order turns Linear into
+    Quadratic). Wanted: the wheel never changes a field the user has not opened.
+    Proposal (a new convention C14, one application-wide event filter, every panel and
+    dialog):
+    - A closed dropdown ignores the wheel, which scrolls the panel instead. With its
+      list open, the wheel scrolls the list as usual.
+    - Spin boxes (the Results panel's step, levels, vector density and interval, the path
+      plot's samples, the flow results' step) and the Results panel's step slider take
+      the wheel only after a click has put the cursor in them, until the user clicks
+      elsewhere; otherwise the wheel scrolls the panel.
+    - The view (zoom), the tree, tables and lists keep their wheel as now.
+    - Tests: the wheel over a closed dropdown leaves its value and moves the panel's
+      scroll bar; over an open list it moves the list; a focused spin box steps.
 
 ### Window fixes released after the second M8.G review (owner, 2026-11-27)
 
