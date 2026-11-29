@@ -1192,6 +1192,14 @@ window (no form, no Add action, no editor for their surfaces).
     - The view (zoom), the tree, tables and lists keep their wheel as now.
     - Tests: the wheel over a closed dropdown leaves its value and moves the panel's
       scroll bar; over an open list it moves the list; a focused spin box steps.
+31. **Mesh › Clear mesh.** Found: there is no way to remove a generated mesh; today it goes
+    only with Geometry › Rebuild geometry or by opening the model again. Wanted (owner,
+    2026-11-28): a command Mesh › Clear mesh that removes the mesh and its element lines
+    from the view; the tree's Mesh line then reads "not meshed". It is disabled while
+    there is no mesh. It does not change the model, so it is not an undo step and does
+    not mark the model modified; results are marked out of date, as after Rebuild
+    geometry. Tests: the command's enabled state, the view and tree after it, the undo
+    stack and the modified flag unchanged, the results marked stale.
 
 ### Window fixes released after the second M8.G review (owner, 2026-11-27)
 
