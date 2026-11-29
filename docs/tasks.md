@@ -1114,11 +1114,11 @@ window (no form, no Add action, no editor for their surfaces).
       color; the tooltip says what is still to do ("2 parts have no material").
     - Real mistakes on the user's own items (a load with an empty selection, a material
       with a property not set) keep a mark, but on that item only, never on a section.
-      Owner to choose the mark: the triangle, or a red dot in the same column.
+      The mark is a red dot in the same column (owner, 2026-11-28).
     - Validate lists every unfinished step at once instead of stopping at the first
       ("To do: build the geometry; generate the mesh; ...").
-    - Results: owner to say whether it gets a dot too (green when the results match the
-      model, yellow when they are out of date).
+    - Results gets a dot too (owner, 2026-11-28): yellow while there are no results or
+      they are out of date, green when they match the model.
     - Rewrite C13 and every page that describes the warning marks (walkthrough, getting
       started, session page).
 27. **Say what a selection is when one is created from a panel.** Found: the strip that
@@ -1279,7 +1279,34 @@ tests (offscreen) of the behavior it adds, plus the whole suite.
   2026-11-28). Then the owner's third look at the walkthrough (M8.G).
   Depends on M11.78.
 
+### Window fixes released after the third M8.G review (owner, 2026-11-28)
+
+The owner released held items 26–32 ("implement those changes and update the
+walkthrough"), then restarts the review. Same rules as the M11.66–M11.79 block: documents
+last; GUI tests (offscreen) of each behavior, plus the whole suite.
+
+- [ ] **M11.80 [B] The mouse wheel.** Held item 30 as convention C14: one application-wide
+  event filter; a closed dropdown and an unfocused spin box or slider pass the wheel to
+  the panel; an open list and a focused spin box or slider take it. Depends on M11.79.
+- [ ] **M11.81 [C] Click adds or removes.** Held items 28 and 27 with C2: during a pick of
+  several entities a click toggles the clicked one, a click on empty space changes
+  nothing, a drag box adds; picks of one entity and browsing keep "a click chooses it";
+  no Ctrl+click anywhere. The selection field's strip explains what a selection is and
+  its button reads "Create selection". Depends on M11.80.
+- [ ] **M11.82 [B] Isotropic or orthotropic material.** Held item 29: the Conductivity box
+  with the Isotropic/Orthotropic choice, k₁/k₂ rows and the axis note; the "Heat storage"
+  box. Stored data unchanged. Depends on M11.81.
+- [ ] **M11.83 [A] Mesh › Clear mesh.** Held item 31. Depends on M11.82.
+- [ ] **M11.84 [C] The to-do checklist.** Held items 26 and 32 replacing C13: the dot column
+  (yellow to do, green done, red a mistake on that item), Validate listing every
+  unfinished step, the Issues list refreshed by the same debounced validation. Depends on
+  M11.83.
+- [ ] **M11.85 [B] Documents and screenshots.** Every page and image the tasks above
+  changed: `docs/gui-walkthrough.md` with its screenshots, `guide/`, `docs/data-model.md`
+  §13 and the HTML session page (a new version of artifact AVKWHDY1Pa6YZ22go6weAH with a
+  fresh log). Then the owner's fourth look (M8.G). Depends on M11.84.
+
 - [ ] **M11.6 [C] Release review.** Check every item of Plan §6; resolve or document every
   entry in `docs/OPEN_QUESTIONS.md`. Version 1 excludes the held features M9 and M10.2 and
   their cases V-22a–d, V-23, V-24 and V-36 (owner, 2026-11-22, Q29.15); the guide's
-  limitations say so. Depends on M11.7–M11.79, M8.G and M11.1.
+  limitations say so. Depends on M11.7–M11.85, M8.G and M11.1.
