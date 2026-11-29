@@ -1161,7 +1161,11 @@ window (no form, no Add action, no editor for their surfaces).
     are enough in 2D (the third, out of the plane, never enters). This is the same as
     Fluent's orthotropic dialog with Direction 0 = (cos θ, sin θ), Direction 1 =
     (−sin θ, cos θ) and conductivities 0 and 1, and as Kx, Ky in a body coordinate
-    system rotated by θ in Mechanical. Wanted, with a proposal for the details:
+    system rotated by θ in Mechanical. Checked against the owner's copies of the FLUENT
+    12.0 User's Guide §33.4.21 (in 2D: Direction 0 and Conductivities 0 and 1) and the
+    ACP theory §3.2.2.4 (q = −[D]∇T, D = diag(Kxx, Kyy, Kzz) in the material axes): the
+    same model; ours keeps the direction on the part instead of the material. Wanted,
+    with a proposal for the details:
     - A Conductivity box with a choice Isotropic / Orthotropic. Isotropic shows one
       row "Conductivity k". Orthotropic shows "k₁ along the material axis" and "k₂
       across it", each with its own Constant/Table/Expression, and a note "The material
