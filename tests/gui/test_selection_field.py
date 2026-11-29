@@ -2,7 +2,7 @@
 
 One row: the role as label, one dropdown with sizes, icon buttons. Choosing another
 selection waits for Update (✓) and can be reverted (↶); New (the pick icon) picks a new
-selection with an empty Name box and "Create and use"; ✎ edits the current selection's
+selection with an empty Name box and "Create selection"; ✎ edits the current selection's
 entities ("Save", "Save as new"). A list field lists its entries with ✎ and ✕. Leaving
 a panel with an unapplied change drops it with a status-bar note.
 """
@@ -133,7 +133,7 @@ def test_new_selection_with_an_empty_name_and_create_and_use(qtbot, built_doc) -
     assert editor.picking == "new" and not editor.strip.isHidden()
     assert view.mode == "curve" and editor.name_edit.text() == ""
     confirm = editor.strip.confirm_button
-    assert confirm.text() == "Create and use" and not confirm.isEnabled()
+    assert confirm.text() == "Create selection" and not confirm.isEnabled()
     tag = curves(built_doc)[1]
     view.pick(1, [tag])
     assert editor.strip.count_label.text() == "1 boundary picked"

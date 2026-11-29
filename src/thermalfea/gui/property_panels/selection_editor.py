@@ -11,9 +11,11 @@ selections. The field shows that on one row:
   **Revert** goes back. The chosen selection is highlighted in the view.
 * **New** (the pick icon, a crosshair) picks a new selection (C2): a strip under the row
   says what to click and counts the picked entities; the **Name** box starts empty
-  (owner's decision) and "Create and use" (Enter) stays disabled until something is
+  (owner's decision) and "Create selection" (Enter) stays disabled until something is
   picked and the name is valid and unused. It creates the selection and uses it in one
-  undo step. Cancel or Esc changes nothing.
+  undo step. Cancel or Esc changes nothing. The strip says what a selection is (M11.81).
+* While picking, a click adds the clicked entity and a click on a picked one removes it
+  (C2, no Ctrl+click).
 * **✎ Edit** changes the entities of the current selection, starting from them; the strip
   says which other objects use it. "Save" rewrites the selection; "Save as new" stores
   the picked entities under a new name and uses that instead, leaving the others alone.
@@ -63,6 +65,20 @@ from thermalfea.model.selections import resolve as resolve_selection
 from thermalfea.model.vocabulary import entity_word
 
 _DIM_MODE = {0: "point", 1: "curve", 2: "surface"}
+#: Text of the strip's button that creates a new selection (owner, 2026-11-28).
+CREATE_TEXT = "Create selection"
+#: Address kind of the field's owner -> ("this <noun>", "other <nouns>") in the strip.
+_OWNER_NOUNS = {
+    "bcs": ("load", "loads"),
+    "regions": ("part", "parts"),
+    "contacts": ("contact", "contacts"),
+    "streams": ("stream", "streams"),
+}
+
+
+def _click_text(one: str) -> str:
+    """How a click works while picking (C2: no Ctrl+click)."""
+    return f"Click a {one} to add it; click it again to remove it."
 NONE_TEXT = "(none)"
 ADD_TEXT = "(add a selection…)"
 _PENDING_STYLE = "QComboBox { border: 2px solid #e0a000; border-radius: 3px; }"
@@ -254,7 +270,7 @@ class SelectionEditor(QWidget):
         self.pending_label.setWordWrap(True)
         col.addWidget(self.pending_label)
 
-        self.strip = PickStrip("Create and add" if self._is_list else "Create and use")
+        self.strip = PickStrip(CREATE_TEXT)
         name_row = QWidget()
         name_layout = QHBoxLayout(name_row)
         name_layout.setContentsMargins(0, 0, 0, 0)
@@ -476,6 +492,17 @@ class SelectionEditor(QWidget):
         return self._error
 
     # ------------------------------------------------------------------- picking
+    def _explanation(self, many: str) -> str:
+        """What a selection is, for the strip of a new one ("this load uses ...")."""
+        kind = self.owner_address[0] if self.owner_address else None
+        nouns = _OWNER_NOUNS.get(kind)
+        if nouns is None:
+            return f"The {many} you pick are saved as a selection: a named set you can reuse."
+        return (
+            f"The {many} you pick are saved as a selection: a named set that this {nouns[0]}"
+            f" uses and that other {nouns[1]} can reuse."
+        )
+
     def _pick_dim(self) -> int:
         dims = self.spec.selection_dims or (1,)
         return 1 if 1 in dims else dims[0]
@@ -493,15 +520,12 @@ class SelectionEditor(QWidget):
         self._picked = (dim, [])
         self.view.highlight(dim, [])
         many = entity_word(dim, self.document.model, plural=True)
-        self.strip.confirm_button.setText("Create and add" if self._is_list else "Create and use")
+        one = entity_word(dim, self.document.model)
+        self.strip.confirm_button.setText(CREATE_TEXT)
         self.save_as_button.setVisible(False)
         self.name_edit.clear()
         self.name_edit.setPlaceholderText("name of the new selection")
-        self.strip.show_pick(
-            f"Click the {many} of the new selection in the view "
-            "(Ctrl+click adds or removes one).",
-            "",
-        )
+        self.strip.show_pick(f"{self._explanation(many)} {_click_text(one)}", "")
         self._update_strip()
         return True
 
@@ -527,7 +551,8 @@ class SelectionEditor(QWidget):
             if use.address != self.owner_address
         ]
         many = entity_word(selection.dim, model, plural=True)
-        text = f"Change the {many} of {name} in the view (Ctrl+click adds or removes one)."
+        one = entity_word(selection.dim, model)
+        text = f"Change the {many} of {name} in the view. {_click_text(one)}"
         if others:
             text += f" Also used by: {', '.join(others)}."
         self.strip.confirm_button.setText("Save")
@@ -547,6 +572,7 @@ class SelectionEditor(QWidget):
             cancel=self.cancel_pick,
             confirm=self.confirm_pick,
             strip=self.strip,
+            several=True,
         )
         self.picking = kind
         self._error = ""

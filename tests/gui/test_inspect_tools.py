@@ -17,10 +17,10 @@ from thermalfea.model import bcs
 # ------------------------------------------------------------------ viewport signals
 
 
-def event(view, name, x, y, button=None, ctrl=False):
+def event(view, name, x, y, button=None):
     px, py = view.axes.transData.transform((x, y)) + 1e-6
     return MouseEvent(
-        name, view.canvas, px, py, button=button, modifiers=["ctrl"] if ctrl else None
+        name, view.canvas, px, py, button=button
     )
 
 
@@ -28,9 +28,9 @@ def fire(ev):
     ev._process()
 
 
-def click(view, x, y, ctrl=False):
-    fire(event(view, "button_press_event", x, y, button=1, ctrl=ctrl))
-    fire(event(view, "button_release_event", x, y, button=1, ctrl=ctrl))
+def click(view, x, y):
+    fire(event(view, "button_press_event", x, y, button=1))
+    fire(event(view, "button_release_event", x, y, button=1))
 
 
 @pytest.fixture
@@ -76,12 +76,16 @@ def test_single_click_emits_entity_clicked(view, qtbot) -> None:
     assert blocker.args == [-1, -1]
 
 
-def test_ctrl_click_and_box_do_not_emit_entity_clicked(view, qtbot) -> None:
+def test_a_box_does_not_emit_entity_clicked(view, qtbot) -> None:
+    """A box never emits it; a click does, also while clicks add or remove (M11.81: there
+    is no Ctrl+click; a running pick keeps the inspector quiet through ``busy``)."""
     view.set_selection_mode("curve")
     view.fit()
+    view.set_click_toggles(True)
+    with qtbot.waitSignal(view.entity_clicked, timeout=1000):
+        click(view, 2.0, 0.0)
+    view.set_click_toggles(False)
     with qtbot.assertNotEmitted(view.entity_clicked):
-        with qtbot.waitSignal(view.selection_changed, timeout=1000):
-            click(view, 2.0, 0.0, ctrl=True)
         with qtbot.waitSignal(view.selection_changed, timeout=1000):
             fire(event(view, "button_press_event", -0.1, -0.1, button=1))
             fire(event(view, "motion_notify_event", 4.1, 2.1))

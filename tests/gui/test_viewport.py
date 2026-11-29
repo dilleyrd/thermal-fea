@@ -25,11 +25,11 @@ from thermalfea.post.plots import display_triangulation
 # ----------------------------------------------------------------------------- helpers
 
 
-def event(view, name, x, y, button=None, ctrl=False, step=0):
+def event(view, name, x, y, button=None, step=0):
     """A synthetic Matplotlib mouse event at data position ``(x, y)``."""
     px, py = view.axes.transData.transform((x, y)) + 1e-6  # events truncate to whole pixels
     return MouseEvent(
-        name, view.canvas, px, py, button=button, step=step, modifiers=["ctrl"] if ctrl else None
+        name, view.canvas, px, py, button=button, step=step
     )
 
 
@@ -37,15 +37,15 @@ def fire(ev):
     ev._process()
 
 
-def click(view, x, y, ctrl=False):
-    fire(event(view, "button_press_event", x, y, button=1, ctrl=ctrl))
-    fire(event(view, "button_release_event", x, y, button=1, ctrl=ctrl))
+def click(view, x, y):
+    fire(event(view, "button_press_event", x, y, button=1))
+    fire(event(view, "button_release_event", x, y, button=1))
 
 
-def drag(view, p0, p1, ctrl=False):
-    fire(event(view, "button_press_event", *p0, button=1, ctrl=ctrl))
-    fire(event(view, "motion_notify_event", *p1, ctrl=ctrl))
-    fire(event(view, "button_release_event", *p1, button=1, ctrl=ctrl))
+def drag(view, p0, p1):
+    fire(event(view, "button_press_event", *p0, button=1))
+    fire(event(view, "motion_notify_event", *p1))
+    fire(event(view, "button_release_event", *p1, button=1))
 
 
 def hover(view, x, y):
@@ -279,10 +279,10 @@ def test_coordinate_readout_and_point_picked(loaded, qtbot) -> None:
 # ---------------------------------------------------------------------------- picking
 
 
-def pick(view, qtbot, mode, x, y, ctrl=False):
+def pick(view, qtbot, mode, x, y):
     view.set_selection_mode(mode)
     with qtbot.waitSignal(view.selection_changed, timeout=1000) as blocker:
-        click(view, x, y, ctrl=ctrl)
+        click(view, x, y)
     return blocker.args
 
 
@@ -318,16 +318,23 @@ def test_pick_node_and_element(loaded, qtbot, small_mesh) -> None:
     assert not loaded._selection.is_empty()
 
 
-def test_ctrl_click_adds_and_removes(loaded, qtbot, built_model) -> None:
+def test_click_adds_and_removes_during_a_pick_of_several(loaded, qtbot, built_model) -> None:
+    """M11.81 (C2): while a pick of several entities runs a click toggles; no Ctrl."""
     a, b = tag_at(built_model, 0, 0.0, 0.0), tag_at(built_model, 0, 4.0, 0.0)
+    loaded.set_click_toggles(True)
+    assert loaded.click_toggles
     assert pick(loaded, qtbot, "point", 0.0, 0.0) == [0, [a]]
     with qtbot.waitSignal(loaded.selection_changed, timeout=1000) as blocker:
-        click(loaded, 4.0, 0.0, ctrl=True)
+        click(loaded, 4.0, 0.0)
     assert blocker.args == [0, sorted([a, b])]
     with qtbot.waitSignal(loaded.selection_changed, timeout=1000) as blocker:
-        click(loaded, 4.0, 0.0, ctrl=True)
+        click(loaded, 4.0, 0.0)
     assert blocker.args == [0, [a]]
-    # a plain click elsewhere replaces; a click on nothing clears
+    # a stray click on empty space keeps the pick
+    with qtbot.assertNotEmitted(loaded.selection_changed):
+        click(loaded, 1.0, 1.0)
+    loaded.set_click_toggles(False)
+    # outside a pick a click chooses only the clicked entity; a click on nothing clears
     with qtbot.waitSignal(loaded.selection_changed, timeout=1000) as blocker:
         click(loaded, 4.0, 2.0)
     assert blocker.args == [0, [tag_at(built_model, 0, 4.0, 2.0)]]
@@ -339,10 +346,12 @@ def test_ctrl_click_adds_and_removes(loaded, qtbot, built_model) -> None:
 def test_box_selection_in_every_mode(loaded, qtbot, built_model, small_mesh) -> None:
     v = loaded
 
-    def box(mode, p0, p1, ctrl=False):
+    def box(mode, p0, p1, adds=False):
         v.set_selection_mode(mode)
+        v.set_click_toggles(adds)
         with qtbot.waitSignal(v.selection_changed, timeout=1000) as blocker:
-            drag(v, p0, p1, ctrl=ctrl)
+            drag(v, p0, p1)
+        v.set_click_toggles(False)
         return blocker.args
 
     pts = [t for t, f in built_model.points.items() if f.center[0] >= 3.9]
@@ -362,8 +371,8 @@ def test_box_selection_in_every_mode(loaded, qtbot, built_model, small_mesh) -> 
     inside = (cent[:, 0] < 1.0) & (cent[:, 1] < 1.0)
     got = box("element", (-0.2, -0.2), (1.0, 1.0))
     assert got == [ELEMENT_DIM, sorted(block.elem_ids[inside].tolist())]
-    # Ctrl adds a second box to the selection
-    more = box("element", (5.0, 1.0), (6.2, 2.2), ctrl=True)
+    # during a pick of several entities a second box adds to the selection (C2)
+    more = box("element", (5.0, 1.0), (6.2, 2.2), adds=True)
     assert len(more[1]) > len(got[1]) and set(got[1]) < set(more[1])
     # a drag that is too short is a click, not a box
     v.set_selection_mode("point")

@@ -8,7 +8,9 @@ the path plot):
   and only then; it has the confirm button and Cancel;
 * what has been picked is marked in the view (the owner draws it: highlight or overlay);
 * the toolbar switches to the kind of entity the pick needs and back afterwards;
-* **Enter confirms and Esc cancels**, besides the strip's buttons; Cancel changes nothing.
+* **Enter confirms and Esc cancels**, besides the strip's buttons; Cancel changes nothing;
+* in a pick of several entities (``several=True``) a click adds or removes the clicked
+  entity; there is no Ctrl+click (M11.81).
 
 :class:`PickManager` keeps one pick at a time per view (:func:`manager_for`): starting a
 pick cancels the running one. While a pick runs it filters the application's key presses:
@@ -188,6 +190,7 @@ class PickManager(QObject):
         cancel: Callable[[], Any],
         confirm: Callable[[], Any] | None = None,
         strip: QWidget | None = None,
+        several: bool = False,
     ) -> PickSession:
         """Start a pick; a running one is cancelled first.
 
@@ -204,6 +207,9 @@ class PickManager(QObject):
             pick has nothing to confirm (the probe).
         strip : QWidget, optional
             The pick's strip; Enter in it confirms.
+        several : bool
+            ``True`` for a pick of several entities: while it runs a click in the view adds
+            or removes the clicked entity (C2, the view's ``set_click_toggles``).
         """
         self.cancel_active()
         for stop in list(self.on_start):
@@ -211,8 +217,14 @@ class PickManager(QObject):
         session = PickSession(owner, mode, confirm, cancel, strip, self.current_mode())
         self.active = session
         self.set_mode(mode)
+        self._set_toggles(several)
         self._filter(True)
         return session
+
+    def _set_toggles(self, on: bool) -> None:
+        setter = getattr(self.view, "set_click_toggles", None)
+        if setter is not None:  # a stand-in view without pick modes has none
+            setter(on)
 
     def finish(self, owner: object) -> None:
         """End the pick of ``owner`` (after it confirmed or cancelled) and restore the mode."""
@@ -222,6 +234,7 @@ class PickManager(QObject):
         session.done = True
         self.active = None
         self._filter(False)
+        self._set_toggles(False)
         self.set_mode(session.saved_mode)
 
     def is_active(self, owner: object) -> bool:

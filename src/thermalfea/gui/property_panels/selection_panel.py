@@ -259,9 +259,13 @@ class SelectionPanel(QWidget):
             cancel=self.cancel_picking,
             confirm=self.confirm_picking,
             strip=self.strip,
+            several=True,
         )
         self.picking = "add" if adding else "remove"
         self._picked = []
+        highlight = getattr(self.view, "highlight", None)
+        if highlight is not None:  # clicks add or remove (C2): start from nothing picked
+            highlight(selection.dim, [])
         if not self._connected:
             self.view.selection_changed.connect(self.on_picked)
             self._connected = True
@@ -270,8 +274,8 @@ class SelectionPanel(QWidget):
         verb = "add to" if adding else "remove from"
         self.strip.confirm_button.setText("Add" if adding else "Remove")
         self.strip.show_pick(
-            f"Click the {many} to {verb} '{self.name}' in the view "
-            "(Ctrl+click adds or removes one).",
+            f"Click the {many} to {verb} '{self.name}' in the view; click one again to"
+            " leave it out.",
             self._count(),
         )
         self.show_message("", False)

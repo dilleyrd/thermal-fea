@@ -128,28 +128,28 @@ def set_number(ctx: AppContext, address: tuple, name: str, text: str) -> None:
     assert ctx.document.undo_stack.count() == steps + 1, (address, name, text)
 
 
-def mouse(view: Any, name: str, x: float, y: float, ctrl: bool = False) -> None:
+def mouse(view: Any, name: str, x: float, y: float) -> None:
     """A synthetic Matplotlib mouse event at the data position ``(x, y)`` [m]."""
     px, py = view.axes.transData.transform((x, y)) + 1e-6  # events truncate to pixels
     button = None if name == "motion_notify_event" else 1
     MouseEvent(
-        name, view.canvas, px, py, button=button, modifiers=["ctrl"] if ctrl else None
+        name, view.canvas, px, py, button=button
     )._process()
 
 
-def click(view: Any, x: float, y: float, ctrl: bool = False) -> None:
+def click(view: Any, x: float, y: float) -> None:
     """Press and release the left button at ``(x, y)`` [m]."""
-    mouse(view, "button_press_event", x, y, ctrl)
-    mouse(view, "button_release_event", x, y, ctrl)
+    mouse(view, "button_press_event", x, y)
+    mouse(view, "button_release_event", x, y)
 
 
 def pick_in_viewport(
     ctx: AppContext, qtbot: Any, panel: Any, points: list[tuple[float, float]], mode: str,
     name: str | None = None,
 ) -> tuple[int, list[int]]:
-    """"+ New", choose the toolbar mode, click the points, type the name, "Create and use".
+    """"+ New", choose the toolbar mode, click the points, type the name, "Create selection".
 
-    Every click after the first one holds Ctrl (adds to the selection). The toolbar mode
+    Every click adds to the selection (C2). The toolbar mode
     ("Curve", "Surface") is chosen explicitly because "+ New" starts in the first
     dimension its field allows (a fixed temperature starts in point mode). The name box
     starts empty, so the name is typed (default: one that is unused).
@@ -161,9 +161,9 @@ def pick_in_viewport(
     editor.new_button.click()
     assert editor.picking == "new" and editor.name_edit.text() == ""
     trigger(ctx, f"select.{mode}")
-    for index, (x, y) in enumerate(points):
+    for x, y in points:
         with qtbot.waitSignal(ctx.view.selection_changed, timeout=WAIT):
-            click(ctx.view, x, y, ctrl=index > 0)
+            click(ctx.view, x, y)  # each click adds (C2)
     dim, tags = editor.picked()
     assert not editor.strip.confirm_button.isEnabled()  # a name is still needed
     editor.name_edit.setText(name or f"picked {len(ctx.document.model.selections)}")

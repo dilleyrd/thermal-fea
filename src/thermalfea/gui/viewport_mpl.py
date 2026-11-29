@@ -143,12 +143,6 @@ _FEW_ELEMENTS = 32  # up to this many selected elements are looked up one by one
 _PLANE = 2  # coordinates of the viewport plane (x, y)
 
 
-def _is_ctrl(event: MouseEvent) -> bool:
-    """``True`` if Ctrl (Cmd on macOS) was held for ``event``."""
-    mods = getattr(event, "modifiers", None) or ()
-    return "ctrl" in mods or "control" in str(event.key or "") or "cmd" in mods
-
-
 def _surface_path(loops: list[ndarray]) -> Path:
     """One compound path for a surface: the largest loop counter-clockwise, holes clockwise."""
     areas = [picking.loop_area(lp) for lp in loops]
@@ -221,17 +215,20 @@ class MplSceneView(QObject):
     Signals
     -------
     selection_changed(int, list)
-        ``(dim, tags)`` after a click, Ctrl-click or box selection; the full current
-        selection with sorted tags (see :mod:`thermalfea.gui.scene` for nodes/elements).
+        ``(dim, tags)`` after a click or box selection; the full current selection with
+        sorted tags (see :mod:`thermalfea.gui.scene` for nodes/elements). A click selects
+        only the clicked entity, except while :meth:`set_click_toggles` is on (a pick of
+        several entities, convention C2): then a click adds or removes the clicked entity,
+        a click on empty space changes nothing and a box adds what it covers.
     point_picked(float, float, float)
         ``(x, y, z)`` [m] of a left click (z = 0).
     entity_hovered(int, int)
         ``(dim, tag)`` of the geometry entity under the pointer in a point / curve /
         surface pick mode; ``(-1, -1)`` for none (also in the none, node and element modes).
     entity_clicked(int, int)
-        ``(dim, tag)`` of a plain single click (no Ctrl, no box drag) on a geometry entity
-        in a point / curve / surface pick mode; ``(-1, -1)`` for a plain click on empty space.
-        Box picks and Ctrl clicks do not emit it.
+        ``(dim, tag)`` of a single click (no box drag) on a geometry entity in a point /
+        curve / surface pick mode; ``(-1, -1)`` for a click on empty space. Box picks do
+        not emit it.
     coordinates_changed(float, float)
         Cursor position [m] while it moves over the axes.
 
@@ -306,9 +303,10 @@ class MplSceneView(QObject):
         self._mode = "none"
         self._sel_dim = 0
         self._sel_tags: set[int] = set()
+        self._toggle_clicks = False  # a pick of several entities runs (C2)
         self._hover: tuple[int, int] | None = None
         self._hover_sent: tuple[int, int] = (-1, -1)  # last value of entity_hovered
-        self._press: tuple[float, float, float, float, bool] | None = None
+        self._press: tuple[float, float, float, float] | None = None
         self._banding = False
         self._pan: tuple[float, float, tuple[float, float], tuple[float, float]] | None = None
 
@@ -1014,7 +1012,7 @@ class MplSceneView(QObject):
         elif button == _LEFT:
             pos = self._data_xy(event)
             if pos is not None:
-                self._press = (event.x, event.y, pos[0], pos[1], _is_ctrl(event))
+                self._press = (event.x, event.y, pos[0], pos[1])
                 self._banding = False
 
     def _on_motion(self, event: MouseEvent) -> None:
@@ -1042,13 +1040,13 @@ class MplSceneView(QObject):
             return
         if button != _LEFT or self._press is None:
             return
-        _px, _py, x0, y0, ctrl = self._press
+        _px, _py, x0, y0 = self._press
         banding = self._banding
         self._press, self._banding = None, False
         self._band.set_visible(False)
         pos = self._data_xy(event)
         if banding and pos is not None:
-            self._select_box(picking.normalized_box((x0, y0), pos), ctrl)
+            self._select_box(picking.normalized_box((x0, y0), pos))
             self._blit()
             return
         if banding:
@@ -1057,8 +1055,8 @@ class MplSceneView(QObject):
         self.point_picked.emit(x0, y0, 0.0)
         if self._mode != "none":
             hit = self._pick(x0, y0)
-            self._select_click(hit, ctrl)
-            if not ctrl and self._mode in _GEOMETRIC_MODES:
+            self._select_click(hit)
+            if self._mode in _GEOMETRIC_MODES:
                 if hit is None:
                     self.entity_clicked.emit(-1, -1)
                 else:
@@ -1074,7 +1072,7 @@ class MplSceneView(QObject):
 
     def _do_drag(self, event: MouseEvent, pos: tuple[float, float] | None) -> None:
         assert self._press is not None
-        px, py, x0, y0, _ctrl = self._press
+        px, py, x0, y0 = self._press
         if self._mode == "none" or pos is None:
             return
         if not self._banding and np.hypot(event.x - px, event.y - py) < DRAG_PX:
@@ -1221,23 +1219,32 @@ class MplSceneView(QObject):
 
     # ------------------------------------------------------------------- selection
 
-    def _select_click(self, hit: int | None, ctrl: bool) -> None:
+    def set_click_toggles(self, on: bool) -> None:
+        """Make a click add or remove the clicked entity (``True``, while a pick of several
+        entities runs, convention C2) or choose only it (``False``, the default)."""
+        self._toggle_clicks = bool(on)
+
+    @property
+    def click_toggles(self) -> bool:
+        """``True`` while a click adds or removes (see :meth:`set_click_toggles`)."""
+        return self._toggle_clicks
+
+    def _select_click(self, hit: int | None) -> None:
         dim = MODE_DIM[self._mode]
         current = self._sel_tags if self._sel_dim == dim else set()
-        if ctrl:
+        if self._toggle_clicks:
             if hit is None:
-                return
-            new = set(current)
-            new ^= {hit}
+                return  # a stray click on empty space keeps the pick
+            new = set(current) ^ {hit}
         else:
             new = set() if hit is None else {hit}
         self._set_selection(dim, new)
 
-    def _select_box(self, box: picking.Box, ctrl: bool) -> None:
+    def _select_box(self, box: picking.Box) -> None:
         dim = MODE_DIM[self._mode]
         found = set(self._box_tags(box))
         current = self._sel_tags if self._sel_dim == dim else set()
-        self._set_selection(dim, (current | found) if ctrl else found)
+        self._set_selection(dim, (current | found) if self._toggle_clicks else found)
 
     def _set_selection(self, dim: int, tags: set[int]) -> None:
         changed = dim != self._sel_dim or tags != self._sel_tags

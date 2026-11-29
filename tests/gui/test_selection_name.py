@@ -145,7 +145,7 @@ def test_selection_list_appends_the_new_name(qtbot, built_doc) -> None:  # noqa:
     view.pick(1, [top_curve(built_doc)])
     walls.name_edit.setText("Wall A")
     walls.name_edit.textEdited.emit("Wall A")
-    assert walls.strip.confirm_button.text() == "Create and add"
+    assert walls.strip.confirm_button.text() == "Create selection"
     walls.strip.confirm_button.click()
     assert built_doc.model.streams[0].walls == ["Wall A"]
     ents = built_doc.built.entities(1)

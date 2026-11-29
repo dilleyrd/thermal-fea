@@ -6,7 +6,7 @@ section of the tree beside the contours, with a panel that holds
 
 * the node list (node number, coordinates, the displayed value), each with ✕;
 * "Pick nodes" (the pick icon): a pick of the one pick workflow (C2) in Node mode that
-  starts from the item's nodes; Ctrl+click adds or removes one, "Use nodes" or Enter
+  starts from the item's nodes; a click adds or removes one, "Use nodes" or Enter
   stores them in one undo step, Cancel or Esc changes nothing;
 * the quantity, "Plot" and the eye toggle "Show the nodes in the view".
 
@@ -399,7 +399,8 @@ class HistoryPanel(QWidget):
         if view is None or item is None or self.controller.mesh() is None:
             return False
         manager_for(view).start(
-            self, "node", cancel=self.cancel_pick, confirm=self.confirm_pick, strip=self.strip
+            self, "node", cancel=self.cancel_pick, confirm=self.confirm_pick, strip=self.strip,
+            several=True,
         )
         self.picking = True
         self._picked = self.controller.nodes_of(item)
@@ -408,7 +409,7 @@ class HistoryPanel(QWidget):
             view.selection_changed.connect(self._on_picked)
             self._connected = True
         self.strip.show_pick(
-            "Click the nodes in the view (Ctrl+click adds or removes one).",
+            "Click a node in the view to add it; click it again to remove it.",
             count_text(len(self._picked), "node"),
         )
         self.refresh()

@@ -151,29 +151,27 @@ def choose(ctx: AppContext, address: tuple, name: str, text: str) -> None:
     combo.activated.emit(index)
 
 
-def click(view: Any, x: float, y: float, ctrl: bool = False) -> None:
+def click(view: Any, x: float, y: float) -> None:
     """Press and release the left button at the data position ``(x, y)`` [m]."""
     for name in ("button_press_event", "button_release_event"):
         px, py = view.axes.transData.transform((x, y)) + 1e-6
-        MouseEvent(
-            name, view.canvas, px, py, button=1, modifiers=["ctrl"] if ctrl else None
-        )._process()
+        MouseEvent(name, view.canvas, px, py, button=1)._process()
 
 
 def pick_in_viewport(
     ctx: AppContext, qtbot: Any, panel: Any, points: list[tuple[float, float]], mode: str,
     field: str = "selection", name: str | None = None,
 ) -> tuple[int, list[int]]:
-    """"+ New", toolbar mode, click the points (Ctrl after the first), type the name,
-    "Create and use" ("Create and add" for a list field)."""
+    """"+ New", toolbar mode, click the points (each click adds), type the name,
+    "Create selection"."""
     editor = panel.editors[field]
     ctx.view.canvas.draw()  # the equal-aspect limits are final before the data are mapped
     editor.new_button.click()
     assert editor.picking == "new" and editor.name_edit.text() == ""
     trigger(ctx, f"select.{mode}")
-    for index, (x, y) in enumerate(points):
+    for x, y in points:
         with qtbot.waitSignal(ctx.view.selection_changed, timeout=WAIT):
-            click(ctx.view, x, y, ctrl=index > 0)
+            click(ctx.view, x, y)  # each click adds (C2)
     dim, tags = editor.picked()
     assert not editor.strip.confirm_button.isEnabled()  # a name is still needed
     editor.name_edit.setText(name or f"picked {len(ctx.document.model.selections)}")
