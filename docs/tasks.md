@@ -1146,9 +1146,9 @@ window (no form, no Add action, no editor for their surfaces).
       end points, the geometry tool dialogs) keep "a click chooses it".
     - A click on empty space changes nothing (today it clears the pick), so one stray
       click cannot lose the picked boundaries. A drag box adds everything inside it.
-    - Owner to decide: outside a pick (just browsing with the toolbar's Boundary/Part/
-      Node mode), does a click still select only the clicked entity, as now, or also add
-      and remove? Ctrl+click is removed there too either way.
+    - Outside a pick (just browsing with the toolbar's Boundary/Part/Node mode) a click
+      still selects only the clicked entity, as now (owner, 2026-11-28). Ctrl+click is
+      removed there too.
     - Every strip text that says "Ctrl+click adds or removes one" changes; C2 gains the
       rule; tests that use Ctrl+click are migrated (same behavior, plain clicks).
 
