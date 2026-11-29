@@ -538,8 +538,8 @@ Do these after the solve; none of them changes the answer.
   1: Heat-transfer coefficient h 750 W/(m^2 K) → 800 W/(m^2 K)". The mesh stays valid
   (its summary still ends "current"). The dot of "Results" is yellow ("To do: Solve
   again: the results are out of date"). Edit > **Undo** returns it to 750 and the results
-  are "current" again (the contour's summary and its panel say so; the scripted run still
-  saw the Results dot yellow after the undo, see friction 19).
+  are "current" again: the contour's summary and its panel say so, and the Results dot is
+  green again ("Done: The results match the model").
 
 ![h changed to 800: the result is out of date, the change is listed and the title says so.](img/gui-walkthrough/g15_v10_out_of_date.png)
 *h changed to 800: the result is out of date, the change is listed and the title says so.*

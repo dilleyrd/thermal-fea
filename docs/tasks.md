@@ -1301,7 +1301,7 @@ last; GUI tests (offscreen) of each behavior, plus the whole suite.
   (yellow to do, green done, red a mistake on that item), Validate listing every
   unfinished step, the Issues list refreshed by the same debounced validation. Depends on
   M11.83.
-- [ ] **M11.85 [B] Documents and screenshots.** Every page and image the tasks above
+- [x] **M11.85 [B] Documents and screenshots.** Every page and image the tasks above
   changed: `docs/gui-walkthrough.md` with its screenshots, `guide/`, `docs/data-model.md`
   §13 and the HTML session page (a new version of artifact AVKWHDY1Pa6YZ22go6weAH with a
   fresh log). Then the owner's fourth look (M8.G). Depends on M11.84.
