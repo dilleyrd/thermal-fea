@@ -95,7 +95,8 @@
       "rho": {
         "type": "constant",
         "value": 2770.0
-      }
+      },
+      "source": null
     }
   },
   "mesh_settings": {
@@ -116,10 +117,12 @@
     {
       "material": "Aluminum, Alloy 2024-T6",
       "material_angle": 0.0,
+      "name": "",
       "selection": "all",
       "thickness": 0.1
     }
   ],
+  "result_items": [],
   "schema_version": 1,
   "selections": {
     "all": {

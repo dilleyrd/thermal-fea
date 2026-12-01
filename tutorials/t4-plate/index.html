@@ -96,6 +96,8 @@
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../../examples/pump-closure/">Main closure of a canned-motor pump</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../examples/oil-cooler/">Counterflow double-pipe oil cooler</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
               <ul>
@@ -203,7 +205,7 @@ stacked rectangles that meet along y = 0.2. A shared edge puts a geometry vertex
 <p>The window has the model tree (the <strong>Model</strong> dock, top left), the property panel (the
 <strong>Properties</strong> dock, below it), the viewport in the middle, and the <strong>Messages</strong> dock at the
 bottom. The solver writes its log to Messages. An <strong>Issues</strong> dock shares that space as a
-tab. The toolbar holds the selection modes (None, Point, Curve, Surface, Node, Element) and
+tab. The toolbar holds the selection modes (None, Point, Boundary, Part, Node, Element) and
 <strong>Fit view</strong>.</p>
 <p>Three habits save trouble:</p>
 <ul>
@@ -212,10 +214,25 @@ tab. The toolbar holds the selection modes (None, Point, Curve, Surface, Node, E
 <li>A field that holds a physical function (conductivity, temperature, heat-transfer
   coefficient, ...) has a mode box with Constant, Table and Expression. Leave it on
   <strong>Constant</strong> and type the number.</li>
-<li>Edges and faces are chosen from the panel of the object that needs them: press <strong>Pick in
-  viewport</strong> in the <strong>Selection</strong> field, choose the matching toolbar mode, click, press
-  <strong>Apply</strong>, then press <strong>Pick in viewport</strong> again to switch picking off. Hold <strong>Ctrl</strong> to
-  add a second item to the selection.</li>
+<li>Edges and faces are chosen from the panel of the object that needs them, in its selection
+  field (a row labeled "Boundary" for edges, "Selection" in a part's panel for faces). Press
+  the crosshair icon (<strong>New selection</strong>); the toolbar switches to the right mode by itself
+  and a yellow strip tells you what to click. The strip says that what you pick is saved as
+  a selection, a named set that this object uses and that others can reuse. Click an item
+  to add it (click it again to remove it; there is no Ctrl-click), type a name for the
+  selection in the <strong>Name</strong> box (it starts empty) and press <strong>Create selection</strong> (or Enter).
+  <strong>Esc</strong> cancels the pick. The selection is created and used by the object in one step.</li>
+<li>A choice made in the dropdown of a selection field, by contrast, waits: the dropdown gets
+  a colored border and a check mark (<strong>Update</strong>) and an arrow (<strong>Revert</strong>) appear. Press
+  the check mark to apply the choice.</li>
+<li>The tree has a second column that summarises each item, for example the conductivity of a
+  material or the number of nodes of the mesh. <strong>View &gt; Summary column</strong> hides the texts.
+  In front of the summaries a column of dots is your to-do list: a yellow ring marks a step
+  still to do (Geometry, Parts, Mesh, Loads &amp; Boundary Conditions, Results), a green disc a
+  step done, and a red disc a mistake on one of your own items. Hover over a dot to read
+  what it means. Below, each step says which dot turns green.</li>
+<li>The mouse wheel scrolls a panel; it changes a dropdown only once you have opened its
+  list, and a number box only once you have clicked into it.</li>
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-draw-the-geometry">1. Draw the geometry<a class="headerlink" href="#1-draw-the-geometry" title="Permanent link">&para;</a></h3>
@@ -227,7 +244,7 @@ tab. The toolbar holds the selection modes (None, Point, Curve, Surface, Node, E
    Height = <code>0.8</code>. Press <strong>OK</strong>.</li>
 <li>After each OK the geometry is rebuilt by itself: the status bar shows "Building
    geometry..." and then "Geometry rebuilt". The tree node <strong>Geometry</strong> now lists
-   <code>rectangle1</code> and <code>rectangle2</code>.</li>
+   <code>rectangle1</code> and <code>rectangle2</code>, and its dot turns green.</li>
 <li>Choose <strong>View &gt; Fit view</strong> (or press <strong>F</strong>). The view is fitted only when the first shape
    appears, so the second rectangle may be partly out of sight until you do this.</li>
 </ol>
@@ -236,22 +253,28 @@ curves.</p>
 <h3 id="2-enter-the-material">2. Enter the material<a class="headerlink" href="#2-enter-the-material" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Right-click <strong>Materials</strong> and choose <strong>Add material</strong>. A node "Material 1" appears and its
-   panel opens. A new material starts as a copy of the first library material (aluminium),
-   so every value must be set by you.</li>
-<li>In "Thermal conductivity" (mode Constant) type <code>52</code> and press Enter. Density and specific
-   heat do not affect a steady answer; leave them.</li>
+   panel opens. A new material starts with every property at 0, which means "not set
+   yet".</li>
+<li>In the <strong>Conductivity</strong> box leave the choice on "Isotropic" (the plate has the same
+   conductivity in every direction); the one row there is "Conductivity k" (mode Constant).
+   Type <code>52</code> and press Enter. The <strong>Heat storage</strong> box ("Used by transient analyses
+   only.") holds "Density ρ" and "Specific heat c"; they do not affect a steady answer and
+   may stay at 0.</li>
 </ol>
 <h3 id="3-assign-it-to-the-plate">3. Assign it to the plate<a class="headerlink" href="#3-assign-it-to-the-plate" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Right-click <strong>Regions</strong> and choose <strong>Add region</strong>. A region node appears and its panel
-   ("Region") opens. Its "Material" box already shows "Material 1".</li>
-<li>In the "Selection" field press <strong>Pick in viewport</strong>, choose <strong>Surface</strong> in the toolbar,
-   click inside the lower rectangle, <strong>Ctrl</strong>-click inside the upper one (the status line
-   under the buttons says "2 surface(s) picked"), press <strong>Apply</strong>, and switch picking off.
-   The new selection is named "Region selection".</li>
-<li>Leave "Thickness" at 1 and "Material angle" at 0.</li>
+<li>Right-click <strong>Parts</strong> and choose <strong>Add part</strong>. A part "Part 1" appears under <strong>Parts</strong> and
+   its panel ("Part") opens, with the fields "Name", "Selection", "Material" and
+   "Thickness". Its "Material" box already shows "Material 1". Type <code>Plate</code> in "Name" and
+   press Enter.</li>
+<li>In the "Selection" field press the crosshair icon (<strong>New selection</strong>). The toolbar
+   switches to <strong>Part</strong> by itself. Click inside the lower rectangle and inside the upper
+   one (the strip says "2 parts picked"). Type <code>plate</code> in the <strong>Name</strong> box and
+   press <strong>Create selection</strong>. The field now reads "plate · 2 parts", and the dot of
+   <strong>Parts</strong> turns green.</li>
+<li>Leave "Thickness" at 1. ("Material angle" is hidden: the material is isotropic.)</li>
 </ol>
-<p>A region ties a material to some faces and, in a planar model, gives the depth of the plate
+<p>A part ties a material to some faces and, in a planar model, gives the depth of the plate
 perpendicular to the drawing. Every heat flow the program reports is for that depth: here, per
 metre.</p>
 <h3 id="4-enter-the-boundary-conditions">4. Enter the boundary conditions<a class="headerlink" href="#4-enter-the-boundary-conditions" title="Permanent link">&para;</a></h3>
@@ -260,51 +283,62 @@ metre.</p>
 <ol>
 <li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Fixed Temperature</strong>. A
    node "Fixed Temperature 1" appears and its panel opens.</li>
-<li>In "Selection" press <strong>Pick in viewport</strong>. The panel starts in Point mode, because a fixed
-   temperature may also be put on points, so choose <strong>Curve</strong> in the toolbar. Click the bottom
-   edge of the plate. The status line says "1 curve(s) picked". Press <strong>Apply</strong>. The field
-   now reads "Fixed Temperature 1 selection". Switch picking off.</li>
-<li>In "Temperature" type <code>373.15</code> and press Enter (the unit shown is K).</li>
+<li>In the field labeled "Boundary or point" (a fixed temperature may also be put on points)
+   press the crosshair icon (<strong>New selection</strong>). The toolbar switches to <strong>Boundary</strong> by
+   itself. Click the bottom edge of the plate. The strip says "1 boundary picked". Type
+   <code>base</code> in the <strong>Name</strong> box and press <strong>Create selection</strong>. The field now reads
+   "base · 1 boundary". (Until then the load has a red dot, because it has no boundary; the
+   dot of <strong>Loads &amp; Boundary Conditions</strong> is green, since a fixed temperature sets the
+   temperature level.)</li>
+<li>In "Temperature T" type <code>373.15</code> and press Enter (the unit shown is K).</li>
 </ol>
 <p><strong>Convection on the right and top edges.</strong></p>
 <ol>
 <li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Convection</strong>.</li>
-<li>In "Selection" press <strong>Pick in viewport</strong> and choose <strong>Curve</strong>. The right edge is two curves
-   (it is split at y = 0.2). Click the lower right edge, then hold <strong>Ctrl</strong> and click the upper
-   right edge and the top edge. The status line says "3 curve(s) picked". Press <strong>Apply</strong> and
-   switch picking off.</li>
-<li>In "Heat-transfer coefficient" type <code>750</code> and press Enter (W/(m² K)).</li>
-<li>In "Fluid temperature" type <code>273.15</code> and press Enter (K).</li>
+<li>In the field labeled "Boundary" press the crosshair icon. The right edge is two
+   boundaries (it is split at y = 0.2). Click the lower right edge, then click the upper
+   right edge and the top edge. The strip says "3 boundaries picked".
+   Type <code>cooled</code> in the <strong>Name</strong> box and press <strong>Create selection</strong>.</li>
+<li>In "Heat-transfer coefficient h" type <code>750</code> and press Enter (W/(m² K)).</li>
+<li>In "Fluid temperature T∞" type <code>273.15</code> and press Enter (K).</li>
 </ol>
 <p><strong>Adiabatic on the left edge.</strong></p>
 <ol>
 <li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Adiabatic</strong>.</li>
-<li>In "Selection" pick the lower left edge, <strong>Ctrl</strong>-click the upper left edge ("2 curve(s)
-   picked"), press <strong>Apply</strong>, and switch picking off.</li>
+<li>In "Boundary" pick the lower left edge, then click the upper left edge ("2 boundaries
+   picked"), type <code>left side</code> in the <strong>Name</strong> box and press <strong>Create selection</strong>.</li>
 </ol>
 <p>An adiabatic edge changes nothing: every edge without a condition is already insulated. The
 condition is there so that the model says what you meant, and so that the edge has a name.</p>
 <p>The viewport now draws a symbol for each condition. Click a condition in the tree and its
-curves are highlighted.</p>
+boundaries are highlighted. The <strong>Selections</strong> section lists <code>base</code>, <code>cooled</code>, <code>left side</code>
+and <code>plate</code>, each with the objects that use it, for example "3 boundaries · convection
+Convection 1".</p>
 <h3 id="5-mesh">5. Mesh<a class="headerlink" href="#5-mesh" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Click the node <strong>Mesh</strong>. The panel "Mesh" opens.</li>
-<li>In "Global element size" type <code>0.025</code> and press Enter. Leave "Element order" at 1 and
-   "Element shape" at tri: linear triangles.</li>
+<li>In "Global element size" (the <strong>Element size</strong> box) type <code>0.025</code> and press Enter. Leave
+   "Element order" at "Linear (1)" and "Element shape" at "Triangles" (the <strong>Element type</strong>
+   box): linear triangles. The boxes below (Structured mesh, Refinements) stay empty.</li>
 <li>Press <strong>Generate mesh</strong> (or choose <strong>Mesh &gt; Generate mesh</strong>). The status bar reports
    "Mesh generated: 1210 nodes, 2290 elements", and the mesh panel lists the same counts. The
-   mesh is drawn in the viewport.</li>
+   mesh is drawn in the viewport, and the dot of <strong>Mesh</strong> turns green. (<strong>Mesh &gt; Clear mesh</strong>
+   removes the mesh again if you want to start over.)</li>
 </ol>
 <h3 id="6-solve">6. Solve<a class="headerlink" href="#6-solve" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Choose <strong>Solve &gt; Validate</strong>. The status bar must say "Validation: no issues". If it lists
-   errors, fix them first; warnings alone do not stop a solve.</li>
+<li>Choose <strong>Solve &gt; Validate</strong>. The status bar must say "Validation: no issues". If a
+   step is still to do, the status bar starts with "To do: ..." and lists every one (they are
+   the yellow dots in the tree); if it lists errors, fix them first; warnings alone do not
+   stop a solve.</li>
 <li>Choose <strong>Solve &gt; Solve</strong>. A window titled "Solving" shows progress and ends in the state
    "Finished". It stays open until you close it. A linear steady case takes a moment.
    (The <strong>Analysis Settings</strong> node has the same Validate and Solve buttons.)</li>
-<li>A node "Temperature 1" appears under <strong>Solution</strong> in the tree, and the temperature
-   contour is drawn in the viewport. Click the node to see its panel: "Field", "Levels",
-   "Banded (otherwise smooth)", "Colour scale", "Mesh overlay".</li>
+<li>A node "Temperature 1" appears under <strong>Results</strong> in the tree, with the summary "contour ·
+   current", the dot of <strong>Results</strong> turns green and the temperature contour is drawn in the
+   viewport. Click the node to see its
+   panel: a header ("Analysis", "Mesh", "Results written", "Status"), then "Field", "Levels",
+   "Banded (otherwise smooth)", "Color scale", "Mesh overlay".</li>
 </ol>
 <p>The analysis type was never changed: a new model is steady, which is what this problem is.</p>
 <h3 id="7-read-the-answer-at-06-02">7. Read the answer at (0.6, 0.2)<a class="headerlink" href="#7-read-the-answer-at-06-02" title="Permanent link">&para;</a></h3>
@@ -325,8 +359,8 @@ curves are highlighted.</p>
 <p><img alt="Temperature of the T4 plate, mesh size 0.025" src="../img/t4-contour.png" /></p>
 <p>The plate is hottest along the bottom edge (373.15 K) and coldest at the top right corner
 (273.7 K, a little above the fluid at 273.15 K). Heat leaves mainly through the lower part of
-the right edge, where the plate is hottest and the difference to the fluid is largest. The title says "t = 0 s"; a steady result has no
-time and the 0 carries no meaning.</p>
+the right edge, where the plate is hottest and the difference to the fluid is largest. The title says "steady state", because a steady
+result has no time.</p>
 <p><img alt="Temperature along the right edge, from y = 0 to y = 1" src="../img/t4-right-edge.png" /></p>
 <table>
 <thead>
@@ -413,7 +447,7 @@ temperature at (0.6, 0.2) from the CSV each time.</p>
 </tr>
 </tbody>
 </table>
-<p>(The quadratic column needs "Element order" 2; the node counts for those meshes are 337,
+<p>(The quadratic column needs "Element order" "Quadratic (2)"; the node counts for those meshes are 337,
 1245, 4709 and 18 257.)</p>
 <p><img alt="Temperature at (0.6, 0.2) against element size" src="../img/t4-convergence.png" /></p>
 <p>Read the table like this:</p>
@@ -433,11 +467,17 @@ temperature at (0.6, 0.2) from the CSV each time.</p>
 has about 2300 triangles and no local refinement.</p>
 <h2 id="things-to-try">Things to try<a class="headerlink" href="#things-to-try" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Select the Convection 1 node and change "Heat-transfer coefficient" to <code>800</code>. The results
-  panel shows "These results are out of date: the model changed since the solve." The mesh is
-  still valid, so you can solve again at once. <strong>Edit &gt; Undo</strong> returns the value to 750.</li>
-<li>Set "Element shape" to quad and compare. Set "Element order" to 2 and compare with the
-  table.</li>
+<li>Select the Convection 1 node and change "Heat-transfer coefficient h" to <code>800</code>. The tree
+  shows "contour · out of date" for the result, the viewport title ends " · out of date", and
+  the results panel shows "These results are out of date: the model changed since the
+  solve." with the change listed beneath it. The mesh is still valid, so you can solve again
+  at once. <strong>Edit &gt; Undo</strong> returns the value to 750 and the results are current again.</li>
+<li>In <strong>Boundary</strong> mode, hover over an edge of the plate: a tooltip names the boundary, its
+  selections and the loads on it. Click it once to see the same report in the status bar.</li>
+<li>Set "Element shape" to "Quadrilaterals (quad-dominant)" and compare. Set "Element order"
+  to "Quadratic (2)" and compare with the table.</li>
+<li>Choose <strong>View &gt; Part names</strong> to write the part's name in the view, and <strong>View &gt; Load
+  values</strong> to switch the load labels off and on.</li>
 <li>Save the model (<strong>File &gt; Save As...</strong>), choose <strong>File &gt; New</strong>, then <strong>File &gt; Open...</strong> the
   file. The geometry is rebuilt by itself. The results saved beside the model are attached
   again after you press <strong>Generate mesh</strong>.</li>

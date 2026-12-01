@@ -96,7 +96,8 @@
       "rho": {
         "type": "constant",
         "value": 7800.0
-      }
+      },
+      "source": null
     }
   },
   "mesh_settings": {
@@ -117,10 +118,12 @@
     {
       "material": "solid",
       "material_angle": 0.0,
+      "name": "",
       "selection": "all",
       "thickness": 1.0
     }
   ],
+  "result_items": [],
   "schema_version": 1,
   "selections": {
     "all": {

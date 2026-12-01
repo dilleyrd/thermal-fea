@@ -64,6 +64,8 @@
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../examples/pump-closure/">Main closure of a canned-motor pump</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../examples/oil-cooler/">Counterflow double-pipe oil cooler</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
               <ul class="current">
@@ -321,15 +323,47 @@ unchanged, with K, F and r_extra assembled at the iterate T_{n+1}.</p>
 <li>θ = 2/3 Galerkin</li>
 <li>θ = 1/2 Crank–Nicolson (second order; may oscillate after a thermal shock)</li>
 </ul>
+<p><strong>Rows without capacitance.</strong> A row of C that is all zero (the fluid rows of a stream,
+§9.1) is algebraic. It is stepped with θ = 1 whatever θ the solid uses, in both the linear
+and the Newton paths. With θ_r the θ of row r (θ_r = 1 for such a row, θ otherwise):</p>
+<p>R_r = C_r (T_{n+1} − T_n)/Δt − θ_r g_r(T_{n+1}, t_{n+1}) − (1 − θ_r) g_r(T_n, t_n)</p>
+<p>and the row of the tangent is A_r = C_r/Δt + θ_r (K + K_rad)_r. The step energy balance
+(reactions at prescribed DOFs) uses the same θ_r. A fluid row converged at both ends of a
+step has g_r = 0 there, so the balance stays closed.</p>
+<p><strong>Restart.</strong> A run continued from a stored solution first solves the fluid rows, g_r(T,
+t₀) = 0 for the free rows without capacitance. Every other DOF is held at its stored value,
+and the current data are used (a mass flow or inlet temperature may have changed). Then
+g(T₀, t₀) is rebuilt from the result.</p>
 <p>g(T_n, t_n) is stored from the end of the previous step, not recomputed. At a step where a
-prescribed temperature or a load jumps discontinuously, use θ = 1 for that one step.</p>
+prescribed temperature or a load jumps discontinuously, use θ = 1 for that one step.
+A jump at t_n is found from the prescribed values and from g(T_n, ·) at the probe times
+t_n ± δ and t_n ± 2δ, δ = 10⁻⁸ Δt (at least a few units of round-off in t_n). Write
+c₁ = ‖f(t_n + δ) − f(t_n)‖∞ and c₂ = ‖f(t_n + 2δ) − f(t_n + δ)‖∞ for each of the two
+quantities f. There is a jump just after t_n when c₁ &gt; 10⁻⁶ · scale and c₂ &lt; 10⁻³ · c₁.
+The same test on the left, with t_n − δ and t_n − 2δ, finds a function that is
+continuous from the right and jumps at t_n itself. The scale is ‖T̄‖∞ for the prescribed
+values, and max(‖F‖∞, ‖|K||T_n|‖∞) for g. The left side is not tested on the first step
+of a run. The test is local: a load that is periodic over a step is not a jump, and
+neither is a kink, where only the slope changes.</p>
 <p>Prescribed temperatures: set T_{n+1,p} = T̄(t_{n+1}) before the first iteration.</p>
 <p>Linear case: A is constant while Δt is constant — factorise once and reuse (<code>splu</code> object
 cached, keyed on Δt).</p>
 <h3 id="sec-6-1">§6.1 Automatic time stepping<a class="headerlink" href="#sec-6-1" title="Permanent link">&para;</a></h3>
 <p>After a converged step compute the predictor T_pred = T_n + (Δt/Δt_prev)(T_n − T_{n−1})
 (for the first step skip the error test) and the error</p>
-<p>e = ‖T_{n+1} − T_pred‖∞ / max(T_range, 1 K),  T_range = max(T) − min(T) over the model</p>
+<p>e = ‖(T_{n+1} − T_pred)_f‖∞ / max(T_range, 1 K),  T_range = max(T_{n+1}) − min(T_{n+1}) over the model</p>
+<p>The subscript f takes the free DOFs only. A prescribed temperature follows its given
+history, which the predictor cannot follow through a fast change. With no free DOF,
+e = 0.</p>
+<p><strong>Restart at a physical breakpoint.</strong> The predictor history is restarted on the outgoing
+side of a physical breakpoint. That is a step that starts at a breakpoint of a load or
+prescribed-temperature table (<code>breakpoints()</code>), or one at which a jump is found (§6,
+then θ = 1). For that step only, T_pred = T_n, and e is taken over the free DOFs that
+have capacitance (the solid temperatures; a fluid row has none and follows the wall at
+once). So the step is limited to a change of at most 4·tol·max(T_range, 1 K) in the free
+solid temperatures. A requested output time is not a physical breakpoint: the history is
+kept across it. Jumps of an expression that has no breakpoint are looked for only when
+θ &lt; 1 (§6).</p>
 <ul>
 <li>If e &gt; 4·tol: reject the step, Δt ← Δt/2, redo.</li>
 <li>Otherwise accept and set Δt_next = Δt · clip(0.9 √(tol/e), 0.5, 2.0).</li>
@@ -337,12 +371,14 @@ cached, keyed on Δt).</p>
 <li>Newton failure: Δt ← Δt/4, redo. If Δt &lt; Δt_min: raise <code>ConvergenceError</code>.</li>
 <li>Always shorten a step so that it lands exactly on the next <strong>mandatory time</strong>: every
   requested output time, every breakpoint of every load table, and the end time.</li>
-<li>Also limit the step so the largest nodal change ≤ <code>max_dT_per_step</code> if the user set it.</li>
+<li>Also limit the step so that the largest change of a free DOF ≤ <code>max_dT_per_step</code>, if the
+  user set it.</li>
 </ul>
-<p>Suggested initial step (shown in the GUI): Δt₀ = h_min² / (4 α_max), α = k/(ρc),
+<p>Suggested initial step (logged, shown in the Messages panel): Δt₀ = h_min² / (4 α_max), α = k/(ρc),
 h_min = smallest element edge length.</p>
 <p>Oscillation warning: if consistent capacitance is used and Δt &lt; h² ρc /(6k) for more than
-5% of elements, log a warning recommending lumped capacitance or a finer mesh.</p>
+5% of elements, log a warning recommending lumped capacitance or a finer mesh. The warning is checked
+once, for the first step, and is not logged when that step is the suggested Δt₀.</p>
 <h2 id="sec-7">§7 Recovered quantities<a class="headerlink" href="#sec-7" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Gradient at any element point: ∇T = B T_e. Flux q = −D ∇T.</li>
@@ -350,11 +386,11 @@ h_min = smallest element edge length.</p>
   then average the contributions of all elements sharing the node <strong>that belong to the same
   region</strong>. A node on a material interface therefore has one flux value per region.</li>
 <li>Element flux: value at the element centroid.</li>
-<li>Heat flow through a boundary set [W] (positive out of the body):<ul>
-<li>convection set: Σ_gp h (T − T∞) g |J_s| w</li>
-<li>radiation set: Σ_gp εσ(T⁴ − T∞⁴) g |J_s| w</li>
-<li>flux set: −Σ_gp q̄ g |J_s| w</li>
-<li>fixed-temperature set: −Σ R_p over its nodes (§4)</li>
+<li>Heat flow through a boundary set [W] (positive into the body):<ul>
+<li>convection set: Σ_gp h (T∞ − T) g |J_s| w</li>
+<li>radiation set: Σ_gp εσ(T∞⁴ − T⁴) g |J_s| w</li>
+<li>flux set: Σ_gp q̄ g |J_s| w</li>
+<li>fixed-temperature set: Σ R_p over its nodes (§4)</li>
 </ul>
 </li>
 <li>Stored energy rate: Ė = Σ (C Ṫ), with Ṫ = (T_{n+1} − T_n)/Δt.</li>
@@ -794,7 +830,8 @@ extra DOFs appended after the mesh nodes.</p>
 exact for a constant wall temperature per cell, cannot oscillate for any NTU, and conserves
 energy exactly. The resulting matrix rows are linear in the unknown temperatures (for
 frozen h and c_p) and <strong>unsymmetric</strong>. Fluid thermal storage is neglected (quasi-steady
-fluid) — state this in the user guide.</p>
+fluid) — state this in the user guide. The fluid rows therefore have no capacitance, and a
+transient steps them with θ = 1 (§6).</p>
 <p>Matrix contributions for one cell, written as a conductance-type matrix K_s such that the
 heat <em>leaving</em> each DOF is K_s·T: for wall DOF a (weight w_a,i on edge i):
 row a gets Σ_i w_a,i G_i (T_w,i − (1−φ) T̄_w − φ T_u), and row d gets

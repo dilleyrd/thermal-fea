@@ -64,6 +64,8 @@
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../examples/pump-closure/">Main closure of a canned-motor pump</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../examples/oil-cooler/">Counterflow double-pipe oil cooler</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
               <ul>
@@ -169,7 +171,10 @@ message that says so; it is never solved with that part left out.</p>
   verification cases in the window and list every point of friction) is not done. The
   window tests run without a screen; on 2026-11-23 a scripted session on a real screen
   (V-10, V-17, V-27 and the dialogs, with screenshots) found and fixed layout and display
-  defects. Expect further findings in usability.</li>
+  defects. The fixes from the owner's second review of the window (readable dropdowns,
+  framed panels, one pick workflow, selection fields with Update, value tables, saved result
+  items; tasks M11.66 to M11.79) are built, and the owner's third look is still to come.
+  Expect further findings in usability.</li>
 <li><strong>Property and correlation sources.</strong> Since 2026-11-23 every built-in property comes from
   Incropera et al., <em>Fundamentals of Heat and Mass Transfer</em>, 7th ed. (2011), Appendix A,
   except water, which comes from the NIST Chemistry WebBook. Every correlation cites its
@@ -183,9 +188,6 @@ message that says so; it is never solved with that part left out.</p>
 </ul>
 <h2 id="modelling">Modelling<a class="headerlink" href="#modelling" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>A new model is planar.</strong> The window has no control to change a model to axisymmetric
-  (the examples V-05 and V-07 are axisymmetric; from Python, <code>api.new_model</code> takes the
-  type).</li>
 <li><strong>Free points and curves inside a surface are not part of the mesh.</strong> After the geometry
   is built, points and curves that bound no surface are removed. A point load or a probe
   line cannot be made this way.</li>
@@ -216,14 +218,14 @@ message that says so; it is never solved with that part left out.</p>
   contact when it solves. The original nodes keep their numbers and the new nodes are added
   at the end, so node numbers picked on the mesh stay valid.</li>
 <li><strong>Heat crossing a contact is not in the energy balance,</strong> because it is internal to the
-  body. The solver computes it (in watts, from the lower to the higher region number), but
-  it is not yet written to the results file or shown in the program. The pump-closure
-  example (<code>examples/pump_closure</code>) shows how to compute it from a script.</li>
+  body. It is stored in the results file at every stored step, in watts, from the lower to
+  the higher region number. Results &gt; Contact-heat history plots it, and from a script it
+  is <code>results.term_result("contact_heat:&lt;contact&gt;")</code>.</li>
 <li><strong>The geometry factor (thickness or 2πr) is taken from the side with the lower region
   number.</strong> Two regions of different thickness meeting at a contact are not treated
   specially.</li>
-<li><strong>A fixed temperature on a geometry point at the end of a contact curve fixes one side
-  only</strong> (the side of the lower region number). On a curve it fixes each side's own nodes.</li>
+<li><strong>Other point loads at the end of a contact curve act on one side only</strong> (the side of the
+  lower region number). A fixed temperature on such a point fixes both sides.</li>
 </ul>
 <h2 id="dxf-import">DXF import<a class="headerlink" href="#dxf-import" title="Permanent link">&para;</a></h2>
 <ul>
@@ -272,7 +274,9 @@ message that says so; it is never solved with that part left out.</p>
   fluid. For an ideal gas the expansion coefficient is still 1/T.</li>
 <li><strong>Fluid thermal storage is neglected:</strong> the fluid in a stream is quasi-steady. A stream
   has no initial condition; its starting temperatures follow from the initial wall
-  temperatures.</li>
+  temperatures. In a transient, the fluid temperatures are always stepped fully implicitly
+  (θ = 1), whatever θ the solid uses. A continued run first recomputes them for the stored
+  wall temperatures and the current mass flow and inlet temperature.</li>
 <li><strong>One specific heat per stream,</strong> taken at its inlet temperature (open question Q18.2,
   awaiting confirmation).</li>
 <li><strong>Flow must run along the path.</strong> A stream needs a positive mass flow, and a network
@@ -309,15 +313,16 @@ rebuilt from the reference text on 2026-11-23 (tasks M11.37–M11.42).</p>
 <li><strong>Animation export to GIF blocks the window</strong> while a long animation is written.</li>
 <li><strong>Animation export to MP4 needs ffmpeg</strong> on the PATH (for example
   <code>winget install Gyan.FFmpeg</code>); without it, write a GIF.</li>
-<li><strong>Probe, chart path pick and the stream "pick path points" toggle all listen to
-  viewport clicks.</strong> The probe and the chart path pick exclude each other, but the stream
-  toggle does not switch the others off, and it leaves the selection mode at "None" when
-  turned off.</li>
+<li><strong>Only one pick runs at a time.</strong> Starting a pick (a selection field's New or Edit, the
+  stream path, a nodal history's nodes, a path plot's points, the Selections panel's Add and
+  Remove) cancels the running one. Enter confirms and Esc cancels.</li>
 <li><strong>Probe reads the pixel you click,</strong> not a coordinate. For exact values use the CSV
   export.</li>
-<li><strong>Selections are named after the field that created them</strong> ("Convection 1 selection"),
-  and the tree does not offer to rename a selection.</li>
-<li><strong>Open charts are not redrawn</strong> when new results arrive. They are marked "(out of date)".</li>
+<li><strong>A stretched view (View &gt; Stretch) is not true scale.</strong> The view says so in its corner.
+  Picking follows what you see on the screen.</li>
+<li><strong>The charts of the heat-flow history, the energy balance, nodal histories and path plots
+  are drawn again</strong> when new results arrive. Other open charts are not redrawn; they are
+  marked "(out of date)".</li>
 </ul>
               
             </div>

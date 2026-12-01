@@ -106,6 +106,8 @@
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../../examples/pump-closure/">Main closure of a canned-motor pump</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../examples/oil-cooler/">Counterflow double-pipe oil cooler</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
               <ul>
@@ -160,7 +162,8 @@ how to read the energy balance of every step; how to continue a finished run to 
 time; and how to check the result by hand.</p>
 <p>The finished model is in <a href="../models/fin-quench.tfea">models/fin-quench.tfea</a>; open it with
 <strong>File &gt; Open...</strong> to compare with your own. If you have not used the program before, do
-<a href="../t4-plate/">Tutorial 1</a> first: it explains the selection procedure used below in detail.</p>
+<a href="../t4-plate/">Tutorial 1</a> first: it explains the selection fields (the crosshair icon, the
+Name box, Create selection, and the Update check mark) used below in detail.</p>
 <h2 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h2>
 <p>The fin is a plate 10 mm thick, 100 mm high and 100 mm deep, standing upright. It is made of
 2024-T6 aluminum and starts at a uniform 500 K. The air around it is still, at 300 K. Both
@@ -168,7 +171,7 @@ large faces lose heat by natural convection and by radiation. The two ends are i
 The ends are a simplification: they are small, and insulating them keeps the model a plain
 plate in a plain environment.</p>
 <p>The model is a drawing of the plate seen edge-on: a rectangle 0.01 m wide (x, the thickness)
-and 0.1 m tall (y). The depth of 0.1 m is entered as the region "Thickness". The two long
+and 0.1 m tall (y). The depth of 0.1 m is entered as the part's "Thickness". The two long
 vertical edges are the faces.</p>
 <table>
 <thead>
@@ -180,7 +183,7 @@ vertical edges are the faces.</p>
 <tbody>
 <tr>
 <td>Geometry</td>
-<td>rectangle 0.01 m (x) by 0.1 m (y); depth 0.1 m ("Thickness" of the region)</td>
+<td>rectangle 0.01 m (x) by 0.1 m (y); depth 0.1 m ("Thickness" of the part)</td>
 </tr>
 <tr>
 <td>Material</td>
@@ -243,9 +246,11 @@ wheel if you cannot hit the edges later. A middle-button drag pans.</p>
 </ol>
 <h3 id="3-assign-it-to-the-plate">3. Assign it to the plate<a class="headerlink" href="#3-assign-it-to-the-plate" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Right-click <strong>Regions</strong> and choose <strong>Add region</strong>. The panel "Region" opens.</li>
-<li>Open the box of the "Selection" field and choose <strong>all</strong>. ("all" is made by the program: it
-   is every surface of the model, here the one plate.)</li>
+<li>Right-click <strong>Parts</strong> and choose <strong>Add part</strong>. A part "Part 1" appears and the panel
+   "Part" opens. Type <code>Plate</code> in "Name" and press Enter.</li>
+<li>Open the box of the "Selection" field and choose <strong>all · 1 part</strong>. ("all" is made by the
+   program: it is every part of the model, here the one plate.) The box gets a colored
+   border and a check mark appears: press the check mark (<strong>Update</strong>) to apply the choice.</li>
 <li>"Material" already reads "Aluminum, Alloy 2024-T6", because it is the only material.</li>
 <li>In "Thickness" type <code>0.1</code> and press Enter.</li>
 </ol>
@@ -253,20 +258,26 @@ wheel if you cannot hit the edges later. A middle-button drag pans.</p>
 <p><strong>Natural convection.</strong></p>
 <ol>
 <li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Correlation
-   Convection</strong>. The node "Correlation Convection 1" appears and its panel opens.</li>
-<li>In "Selection" press <strong>Pick in viewport</strong>, choose <strong>Curve</strong> in the toolbar, click the left
-   long edge, <strong>Ctrl</strong>-click the right long edge ("2 curve(s) picked"), press <strong>Apply</strong> and
-   switch picking off.</li>
-<li>Open the "Correlation" box and choose <strong>vplate_natural</strong>. A frame below the form now shows
-   what you chose: the title "Vertical plate (Churchill–Chu)", its formula, its validity
-   ("all Ra") and its characteristic length (the height).</li>
-<li>Open the "Fluid" box and choose <strong>Air</strong>.</li>
-<li>In "Fluid temperature" type <code>300</code> and press Enter.</li>
-<li>In "Characteristic length" type <code>0.1</code> and press Enter. For a vertical plate this is its
-   height. If you leave the field empty the program takes a length from the geometry.</li>
-<li>Leave "Velocity" empty, "Wall temperature" at local (the film temperature is computed
-   at each point of the edge from the temperature there), "Multiplier" at 1 and "Extra
-   inputs" empty.</li>
+   Convection</strong>. A window "New correlation convection" opens; its fields are empty and
+   <strong>OK</strong> stays disabled until all are filled. Open the "Correlation" box and choose
+   <strong>Vertical plate (Churchill–Chu)</strong> (the correlation <code>vplate_natural</code>), open the "Fluid" box and choose <strong>Air</strong>, type <code>300</code> in "Ambient
+   temperature" and press <strong>OK</strong>. (Cancel adds nothing.) The node "Correlation Convection
+   1" appears and its panel opens; the three values are already in it.</li>
+<li>In the "Boundary" field press the crosshair icon (<strong>New selection</strong>). The toolbar goes to
+   <strong>Boundary</strong> by itself. Click the left long edge, then click the right long edge
+   ("2 boundaries picked"), type <code>faces</code> in the <strong>Name</strong> box and press <strong>Create selection</strong>.</li>
+<li>A frame below the form shows the correlation you chose: the title "Vertical plate
+   (Churchill–Chu)", its formula, its validity ("all Ra") and its characteristic length
+   (the height).</li>
+<li>Open the collapsed line <strong>More</strong> at the bottom of the "Convection" box. In
+   "Characteristic length" type <code>0.1</code> and press Enter. For a vertical plate this is its
+   height. If you leave the field empty (its hint reads "from the geometry") the program
+   takes a length from the geometry.</li>
+<li>Leave "Velocity" empty (its hint reads "not used"), "Extra inputs" empty, and under More
+   "Wall temperature" at "Local wall temperature" (the film temperature is computed at each
+   point of the edge from the temperature there), "Face direction" at "(automatic)" and
+   "Multiplier" at 1. The title of More counts the values you changed, for example
+   "More · 1 changed".</li>
 </ol>
 <p><strong>Preview the coefficient.</strong> Below the form is a frame "Preview of h". It asks for the inputs
 that the condition does not already hold. Here that is only the "Surface temperature".</p>
@@ -289,17 +300,18 @@ and it updates as you type. Use it to see how h changes: for the same plate try 
 temperature of <code>400</code> or <code>320</code>.</p>
 <p><strong>Radiation.</strong></p>
 <ol>
-<li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Radiation to Ambient</strong>.</li>
+<li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Radiation to Ambient</strong>.
+   In the window "New radiation" type <code>0.8</code> in "Emissivity" and <code>300</code> in "Ambient
+   temperature", then press <strong>OK</strong>.</li>
 <li>The two faces already have a selection, made for the convection. Do not pick them again.
-   Open the box of the "Selection" field and choose <strong>Correlation Convection 1 selection</strong>.</li>
-<li>In "Emissivity" type <code>0.8</code> and press Enter.</li>
-<li>In "Ambient temperature" type <code>300</code> and press Enter.</li>
+   Open the box of the "Boundary" field and choose <strong>faces · 2 boundaries</strong>, then press the
+   check mark (<strong>Update</strong>) that appears.</li>
 </ol>
 <p><strong>Insulated ends.</strong></p>
 <ol>
 <li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Adiabatic</strong>.</li>
-<li>In "Selection" pick the bottom edge, <strong>Ctrl</strong>-click the top edge ("2 curve(s) picked"),
-   press <strong>Apply</strong> and switch picking off.</li>
+<li>In "Boundary" press the crosshair icon, pick the bottom edge, then click the top edge
+   ("2 boundaries picked"), type <code>ends</code> in the <strong>Name</strong> box and press <strong>Create selection</strong>.</li>
 </ol>
 <p>Three nodes now stand under <strong>Loads &amp; Boundary Conditions</strong>: Correlation Convection 1,
 Radiation to Ambient 1 and Adiabatic 1. Their heat flows are reported under these names.</p>
@@ -310,30 +322,33 @@ Radiation to Ambient 1 and Adiabatic 1. Their heat flows are reported under thes
 </ol>
 <h3 id="6-initial-condition">6. Initial condition<a class="headerlink" href="#6-initial-condition" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Click the node <strong>Initial Condition</strong>. "Kind" is <strong>uniform</strong>, which is what you want.</li>
+<li>Click the node <strong>Initial Condition</strong>. "Kind" is <strong>Uniform</strong>, which is what you want. The
+   panel shows only the row of that kind, "Temperature".</li>
 <li>In "Temperature" type <code>500</code> and press Enter. The default is 293.15 K, so this step is
    not optional: without it the plate would start almost at room temperature.</li>
 </ol>
 <h3 id="7-transient-settings">7. Transient settings<a class="headerlink" href="#7-transient-settings" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Click the node <strong>Analysis Settings</strong>. In "Analysis type" choose <strong>transient</strong>. More
-   fields appear: end time, the time-step controls, integration and output.</li>
-<li>In "End time" type <code>3600</code> and press Enter (seconds).</li>
-<li>In "Initial time step" type <code>1</code> and press Enter. See the note below.</li>
-<li>Leave the rest: "Adaptive time step" on, "Time-step tolerance" 0.02, "Theta" 1 (backward
-   Euler, stable for any step), "Lumped capacitance" off, "Output steps" <strong>all</strong> (every step
-   is stored).</li>
+<li>Click the node <strong>Analysis Settings</strong>. In "Analysis type" choose <strong>Transient</strong>. More
+   boxes appear: <strong>Time</strong>, <strong>Time stepping</strong>, <strong>Integration (advanced)</strong> and <strong>Results to
+   store</strong>. (<strong>Convergence (advanced)</strong> is there for a steady analysis too.)</li>
+<li>In the <strong>Time</strong> box, in "End time", type <code>3600</code> and press Enter (seconds).</li>
+<li>In the <strong>Time stepping</strong> box open the collapsed line <strong>More</strong>. In "Initial time step"
+   type <code>1</code> and press Enter. See the note below.</li>
+<li>Leave the rest: "Adaptive time step" on, "Time-step tolerance" 0.02, "Time integration"
+   at "Backward Euler (θ = 1, default)" (stable for any step; the <strong>Integration</strong> box is
+   collapsed, so you do not need to open it), "Lumped capacitance" off, "Output steps" at
+   "All steps" (every step is stored).</li>
 </ol>
 <p><em>Why set the first time step?</em> If the field is empty the program suggests a first step from
-the mesh and the material (0.0367 s for this plate). It then warns in the <strong>Messages</strong> dock:</p>
-<pre><code>the time step of 0.0367 s is below h^2 rho c / (6 k) in 86 % of the elements; with
-consistent capacitance the temperatures may oscillate near sudden changes. Use lumped
-capacitance or a finer mesh.
-</code></pre>
-<p>The warning is about a start in which the temperature jumps from one element to the next. Here
-the start is uniform, so nothing jumps. The program cannot know that, and typing a first step
-of 1 s keeps the message log clean. The time stepping adapts from there on its own: it halves
-a step whose error estimate is too large and enlarges a step whose error is small.</p>
+the mesh and the material (0.0367 s for this plate) and starts from it. Here the start is
+uniform, so a first step of 1 s is accurate enough and saves the first few steps. The time
+stepping adapts from there on its own: it halves a step whose error estimate is too large and
+enlarges a step whose error is small.</p>
+<p>A first step that you type is checked once. If it is below h² ρc/(6k) in more than 5 % of the
+elements, the <strong>Messages</strong> dock warns that with consistent capacitance the temperatures may
+oscillate near sudden changes. The suggested step is not checked: on a graded mesh it would
+fail the test in most elements even when nothing jumps.</p>
 <h3 id="8-solve">8. Solve<a class="headerlink" href="#8-solve" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Choose <strong>Solve &gt; Validate</strong>. The status bar says "Validation: no issues".</li>
@@ -346,16 +361,21 @@ a step whose error estimate is too large and enlarges a step whose error is smal
 </ol>
 <p><code>transient run finished at t = 3600 s: 217 step(s), 0 rejected, 0 Newton failure(s)</code></p>
 <p>There were 217 steps. The 218 "stored steps" count the initial state as well.
-4. A node "Temperature 1" appears under <strong>Solution</strong>, and the viewport shows the last step.
-   The plate is almost uniform: the colour scale spans less than a thousandth of a kelvin.
+4. A node "Temperature 1" appears under <strong>Results</strong>, and the viewport shows the last step.
+   The plate is almost uniform: the color scale spans less than a thousandth of a kelvin.
    The "Step" and "Time" boxes of its panel move between stored steps.</p>
 <h3 id="9-look-at-the-results">9. Look at the results<a class="headerlink" href="#9-look-at-the-results" title="Permanent link">&para;</a></h3>
 <p><strong>Temperature history.</strong></p>
 <ol>
-<li>Choose <strong>Results &gt; Nodal history...</strong>. The viewport switches to node picking by itself and
-   the status bar says to pick the nodes.</li>
-<li>Click a node near the middle of the plate. Choose <strong>Results &gt; Nodal history...</strong> again. A
-   chart window shows the temperature of the node against time.</li>
+<li>Choose <strong>Results &gt; Nodal history...</strong>. An item "Nodal history 1" appears under
+   <strong>Results</strong> and its panel opens. Because no node was selected, the panel starts the
+   pick at once: the toolbar switches to <strong>Node</strong> by itself and a strip says "Click a
+   node in the view to add it; click it again to remove it."</li>
+<li>Click a node near the middle of the plate. The strip counts "1 node picked". Press <strong>Use
+   nodes</strong> (or Enter). The node is listed in the panel and marked in the view with its number
+   ("node" and the number). Press <strong>Plot</strong>. A chart window shows the temperature of the node
+   against time, with the same node number in its legend. The item is saved with the model,
+   and the chart is drawn again after a new solve (as in step 10).</li>
 </ol>
 <p><strong>Heat-flow history.</strong> Choose <strong>Results &gt; Heat-flow history</strong>. A chart window shows the heat
 flow through each condition against time. A negative value is heat leaving the plate. Two
@@ -370,7 +390,7 @@ on <code>net</code>. The imbalance is too small to see.</p>
 <p>The plate is not yet at the air temperature after an hour. You can go on without starting
 again.</p>
 <ol>
-<li>In <strong>Analysis Settings</strong> change "End time" to <code>7200</code> and press Enter. The properties
+<li>In <strong>Analysis Settings</strong> change "End time" to <code>7200</code> and press Enter.
    Click the node "Temperature 1": its panel now says "These results are out of date: the
    model changed since the solve." That is correct: the results end at 3600 s and the model
    now asks for 7200 s.</li>
@@ -498,10 +518,13 @@ step of the first part gave 2.821e-7, and you can read it in the message log, in
 <ul>
 <li>Change "Emissivity" to <code>0.1</code> (a bare, polished surface). Solve again from the start with
   <strong>Solve &gt; Solve</strong> and compare the shares and the time constant with the table above.</li>
-<li>Switch on "Lumped capacitance" in <strong>Analysis Settings</strong> and compare the temperature at
-  3600 s. Then leave "Initial time step" empty and see how the warning of step 7 changes.</li>
-<li>Change "Time-step tolerance" to <code>0.005</code> and watch the number of steps and the answer.</li>
-<li>Set "Output steps" to <strong>times</strong> and "Output times" to <code>600, 1800, 3600</code>. The results then
+<li>Open the collapsed <strong>Integration (advanced)</strong> box in <strong>Analysis Settings</strong> and switch on
+  "Lumped capacitance"; compare the temperature at 3600 s. Choose "Crank-Nicolson (θ =
+  1/2)" in "Time integration" and compare. Then leave "Initial time step"
+  empty (under <strong>More</strong> in the Time stepping box) and see how the warning of step 7 changes.</li>
+<li>Change "Time-step tolerance" (under <strong>More</strong> in the Time stepping box) to <code>0.005</code> and watch
+  the number of steps and the answer.</li>
+<li>Set "Output steps" to "At given times" and "Output times" to <code>600, 1800, 3600</code>. The results then
   hold four stored steps, and the history chart has four points.</li>
 <li>Open <strong>Tools &gt; Units...</strong> and show temperatures in degrees Celsius. Every panel and chart
   converts; nothing in the model changes.</li>

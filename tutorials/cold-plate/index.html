@@ -104,6 +104,8 @@
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../../examples/pump-closure/">Main closure of a canned-motor pump</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../examples/oil-cooler/">Counterflow double-pipe oil cooler</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
               <ul>
@@ -159,7 +161,8 @@ temperature, heat picked up, Reynolds number, heat-transfer coefficient, pressur
 to check the energy balance by hand; and how the answer changes with the mass flow.</p>
 <p>The finished model is in <a href="../models/cold-plate.tfea">models/cold-plate.tfea</a>; open it with
 <strong>File &gt; Open...</strong> to compare with your own. If you have not used the program before, do
-<a href="../t4-plate/">Tutorial 1</a> first: it explains the selection procedure used below in detail.</p>
+<a href="../t4-plate/">Tutorial 1</a> first: it explains the selection fields (the crosshair icon, the
+Name box, Create selection, and the Update check mark) used below in detail.</p>
 <h2 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h2>
 <p>The plate is a strip of 2024-T6 aluminum, 200 mm long, 10 mm thick and 50 mm deep. Components
 mounted on its top face put 20 kW/m² into it. Over the whole top face that is
@@ -168,7 +171,7 @@ and flows from the left end to the right end. The channel is 50 mm wide (as wide
 is deep) and 2 mm high. The mass flow is 0.02 kg/s, about 1.2 litres per minute. The two ends
 of the plate are insulated.</p>
 <p>The model is a drawing of the plate seen from the side: a rectangle 0.2 m long (x) and 0.01 m
-tall (y). The depth of 0.05 m is the region "Thickness". The bottom edge is the <em>wall</em> the
+tall (y). The depth of 0.05 m is the part's "Thickness". The bottom edge is the <em>wall</em> the
 water touches.</p>
 <p>The stream does not know the shape of the channel. It is told five things:</p>
 <ul>
@@ -183,7 +186,7 @@ water touches.</p>
 <li>the <strong>path</strong>: the polyline the water follows, from inlet to outlet, in the model plane. It
   tells the program which wall edges are upstream of which.</li>
 </ul>
-<p>The heat-exchange area is taken from the model: the length of the wall edge times the region
+<p>The heat-exchange area is taken from the model: the length of the wall edge times the part
 thickness, 0.2 m × 0.05 m = 0.01 m². It agrees with the channel because the channel is as wide
 as the plate is deep.</p>
 <table>
@@ -196,7 +199,7 @@ as the plate is deep.</p>
 <tbody>
 <tr>
 <td>Geometry</td>
-<td>rectangle 0.2 m (x) by 0.01 m (y); depth 0.05 m ("Thickness" of the region)</td>
+<td>rectangle 0.2 m (x) by 0.01 m (y); depth 0.05 m ("Thickness" of the part)</td>
 </tr>
 <tr>
 <td>Material</td>
@@ -261,9 +264,10 @@ wheel if you cannot hit the edges later. A middle-button drag pans.</p>
 </ol>
 <h3 id="3-assign-it-to-the-plate">3. Assign it to the plate<a class="headerlink" href="#3-assign-it-to-the-plate" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Right-click <strong>Regions</strong> and choose <strong>Add region</strong>. The panel "Region" opens.</li>
-<li>Open the box of the "Selection" field and choose <strong>all</strong> (every surface of the model, here
-   the one plate).</li>
+<li>Right-click <strong>Parts</strong> and choose <strong>Add part</strong>. A part "Part 1" appears and the panel
+   "Part" opens. Type <code>Plate</code> in "Name" and press Enter.</li>
+<li>Open the box of the "Selection" field and choose <strong>all · 1 part</strong> (every part of the
+   model, here the one plate), then press the check mark (<strong>Update</strong>) that appears.</li>
 <li>"Material" already reads "Aluminum, Alloy 2024-T6". In "Thickness" type <code>0.05</code> and press Enter.</li>
 </ol>
 <h3 id="4-enter-the-loads">4. Enter the loads<a class="headerlink" href="#4-enter-the-loads" title="Permanent link">&para;</a></h3>
@@ -271,20 +275,22 @@ wheel if you cannot hit the edges later. A middle-button drag pans.</p>
 <ol>
 <li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Heat Flux</strong>. The node
    "Heat Flux 1" appears and its panel opens.</li>
-<li>In "Selection" press <strong>Pick in viewport</strong>, choose <strong>Curve</strong> in the toolbar, click the top
-   edge ("1 curve(s) picked"), press <strong>Apply</strong> and switch picking off.</li>
-<li>In "Heat flux" type <code>20000</code> and press Enter (W/m²). A positive flux heats the plate.</li>
+<li>In the "Boundary" field press the crosshair icon (<strong>New selection</strong>); the toolbar goes
+   to <strong>Boundary</strong> by itself. Click the top edge ("1 boundary picked"), type <code>top</code> in the
+   <strong>Name</strong> box and press <strong>Create selection</strong>.</li>
+<li>In "Heat flux q" type <code>20000</code> and press Enter (W/m²). A positive flux heats the plate.</li>
 </ol>
 <p><strong>Insulated ends.</strong></p>
 <ol>
 <li>Right-click <strong>Loads &amp; Boundary Conditions</strong> and choose <strong>Add &gt; Add Adiabatic</strong>.</li>
-<li>In "Selection" pick the left edge, <strong>Ctrl</strong>-click the right edge ("2 curve(s) picked"), press
-   <strong>Apply</strong> and switch picking off.</li>
+<li>In "Boundary" press the crosshair icon, pick the left edge, then click the right edge
+   ("2 boundaries picked"), type <code>ends</code> in the <strong>Name</strong> box and press <strong>Create selection</strong>.</li>
 </ol>
 <p>The bottom edge gets no load. It belongs to the stream, which you add next.</p>
 <h3 id="5-create-the-stream">5. Create the stream<a class="headerlink" href="#5-create-the-stream" title="Permanent link">&para;</a></h3>
 <ol>
-<li>In the tree, open <strong>Flow</strong>. Right-click the node <strong>Streams</strong> and choose <strong>Add stream</strong>.</li>
+<li>In the tree the line "Contacts · Flow · Enclosures" is dimmed, because the model has no
+   contact, stream or enclosure yet. Right-click it and choose <strong>Add stream</strong>.</li>
 <li>Because the model has no stream yet, a window titled "New stream" opens. It says "The model
    has no stream yet. Enter the values of the first one." Its fields start empty, so no value
    is assumed. Fill in:</li>
@@ -311,7 +317,7 @@ wheel if you cannot hit the edges later. A middle-button drag pans.</p>
 </tr>
 <tr>
 <td>Cross-section</td>
-<td>parallel_plates_one_side</td>
+<td>Parallel plates, one side insulated (<code>parallel_plates_one_side</code>)</td>
 </tr>
 <tr>
 <td>Inlet temperature [K]</td>
@@ -322,29 +328,36 @@ wheel if you cannot hit the edges later. A middle-button drag pans.</p>
 <ol>
 <li>Press <strong>Create</strong>. If a field is empty, the window stays open and says which one ("enter the
    flow area", "choose a fluid", ...). When it closes, a node <strong>Stream 1</strong> appears under
-   <strong>Streams</strong> and its panel "Stream: Stream 1" opens. The mode is <code>in_plane</code>: the water
-   flows along a path in the plane of the drawing. (The other mode, <code>through_plane</code>, is for
-   flow perpendicular to the drawing, such as a cooling hole seen in cross-section.)</li>
+   <strong>Streams</strong> (under <strong>Flow</strong>, which now replaces the dimmed line) and its panel "Stream: Stream 1" opens. The mode is "Along a path in the plane": the
+   water flows along a path in the plane of the drawing. (The other mode, "Through the
+   plane", is for flow perpendicular to the drawing, such as a cooling hole seen in
+   cross-section.)</li>
 </ol>
 <p>The dialog only asks for the values every stream needs. The rest are in the panel, which you
 now complete.</p>
 <h3 id="6-complete-the-stream">6. Complete the stream<a class="headerlink" href="#6-complete-the-stream" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Walls.</strong> In the "Walls" field press <strong>Pick in viewport</strong>, choose <strong>Curve</strong> in the toolbar,
-   click the bottom edge ("1 curve(s) picked"), press <strong>Apply</strong> and switch picking off. The
-   field now lists "Stream 1 walls". This is the edge the water cools.</li>
-<li><strong>Path.</strong> In "Path" type <code>0, 0; 0.2, 0</code> and press Enter. The format is <code>x, y; x, y</code>, one
-   pair per point, in metres. The label under the "Path" buttons reads "2 path points". (You
-   may instead press <strong>Pick path points</strong> and click the inlet and then the outlet in the
-   viewport. The clicks are not exact, so typing is better here.) The path runs along the wall
-   from the inlet end to the outlet end.</li>
-<li><strong>Mass flow.</strong> The box "Mass flow" shows the mode Constant and the value 0, although no mass
-   flow has been set yet. Type <code>0.02</code> and press Enter (kg/s). (Leave the field empty only when
-   a flow network supplies the flow.)</li>
-<li>Leave the rest as it is: "Wall roughness" 0 (smooth), "Number of cells" empty (one fluid
-   cell per wall edge along the path, which is 40 here), "Nusselt option" <strong>auto</strong> (laminar
-   table, Gnielinski for turbulent flow), "Coefficient multiplier" 1 and "Coefficient override"
-   empty.</li>
+<li><strong>Walls.</strong> "Walls" is a list of boundary selections; it starts as "(none)". In its row
+   press the crosshair icon (<strong>New selection</strong>); the toolbar goes to <strong>Boundary</strong> by itself.
+   Click the bottom edge ("1 boundary picked"), type <code>wall</code> in the <strong>Name</strong> box and press
+   <strong>Create selection</strong>. The list now shows "wall · 1 boundary", with a pencil and a cross. This
+   is the edge the water cools.</li>
+<li><strong>Path.</strong> In the <strong>Path</strong> box, in "Path", type <code>0, 0; 0.2, 0</code> and press Enter. The format
+   is <code>x, y; x, y</code>, one pair per point, in metres. The label under the "Path" buttons reads
+   "2 path points". (You may instead press <strong>Pick path</strong>, click the inlet and then the
+   outlet in the viewport, and press <strong>Use path</strong>. The points are drawn as numbered markers.
+   The clicks are not exact, so typing is better here.) The path runs along the wall from
+   the inlet end to the outlet end.</li>
+<li><strong>Mass flow.</strong> The box "Mass flow" starts on its empty mode, "From network" (its hint says
+   the flow then comes from a network branch), and its number box is disabled. Choose
+   <strong>Constant</strong> in the mode box, then type <code>0.02</code> and press Enter (kg/s). (Leave the mode on
+   "From network" only when a flow network supplies the flow.)</li>
+<li>Leave the rest as it is. The <strong>Cross-section</strong> box already holds what you entered. In the
+   <strong>Heat-transfer coefficient</strong> box, which is collapsed, open <strong>More</strong> to see "Wall
+   roughness" 0 (smooth), "Number of cells" empty (hint "one per wall edge": one fluid cell
+   per wall edge along the path, which is 40 here), "Nusselt option" <strong>Automatic</strong>
+   (laminar table, Gnielinski for turbulent flow), "Coefficient multiplier" 1 and
+   "Coefficient override" empty (hint "use the correlation").</li>
 </ol>
 <h3 id="7-mesh-and-solve">7. Mesh and solve<a class="headerlink" href="#7-mesh-and-solve" title="Permanent link">&para;</a></h3>
 <ol>
@@ -354,7 +367,8 @@ now complete.</p>
 <li>Choose <strong>Solve &gt; Solve</strong>. The analysis is steady (the default), but nonlinear, because the
    heat-transfer coefficient and the fluid properties depend on temperature. The "Solving"
    window shows 3 iterations. The status bar reads "Solve finished ... 1 stored step(s)".
-   (For a steady solution the time shown is a placeholder, "t = 0 s".)</li>
+   (A steady solution has no time, so the status bar gives none, and the plot titles say
+   "steady state".)</li>
 </ol>
 <p>The unknowns are the plate temperatures and the water temperature at the 41 fluid nodes of
 the stream, solved together in one system.</p>
@@ -482,7 +496,7 @@ the end of the log in the "Messages" dock, under "relative imbalance".</p>
 <ol>
 <li>Click the node <strong>Stream 1</strong>. In "Mass flow" type <code>0.1</code> and press Enter. The result panel
    now says "These results are out of date: the model changed since the solve." (Click the
-   result node under <strong>Solution</strong> to see it.) The mesh is still valid.</li>
+   result node under <strong>Results</strong> to see it; its summary in the tree reads "contour · out of date".) The mesh is still valid.</li>
 <li>Choose <strong>Solve &gt; Solve</strong> again. The "Flow results" window, if still open, shows the new
    numbers when the solve finishes.</li>
 <li>Repeat with <code>0.005</code>.</li>
@@ -547,11 +561,12 @@ What changes is how warm the water gets and how hot the plate runs.</p>
 </ul>
 <h2 id="things-to-try">Things to try<a class="headerlink" href="#things-to-try" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Change "Cross-section" in the stream panel to <code>parallel_plates</code> (heated on both sides) and
-  see how the laminar h changes: the table gives 7.54 against 4.86.</li>
-<li>Give "Wall roughness" a value and compare the pressure drop at 0.1 kg/s.</li>
-<li>Type a value in "Coefficient override" to replace the correlation with a fixed h, and
-  compare the plate temperature with the correlation result.</li>
+<li>Change "Cross-section" in the stream panel to "Parallel plates, both heated"
+  (<code>parallel_plates</code>) and see how the laminar h changes: the table gives 7.54 against 4.86.</li>
+<li>Under <strong>More</strong> in the Heat-transfer coefficient box, give "Wall roughness" a value and
+  compare the pressure drop at 0.1 kg/s.</li>
+<li>Type a value in "Coefficient override" (under the same <strong>More</strong>) to replace the correlation
+  with a fixed h, and compare the plate temperature with the correlation result.</li>
 <li>Set "Number of cells" to <code>10</code> and compare the outlet temperature and the plate temperature
   with the 40-cell result.</li>
 </ul>

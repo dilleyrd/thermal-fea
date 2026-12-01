@@ -102,6 +102,8 @@
     </li>
     </ul>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../oil-cooler/">Counterflow double-pipe oil cooler</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
               <ul>
@@ -174,7 +176,7 @@ and the flange. Heat flows reported on this page are for the full 360° ring. Th
 can open and solve an axisymmetric model, but a model created in the window is planar, so
 this one is built by script.</p>
 <p><img alt="The axisymmetric model with its bodies, films and contacts" src="../img/pump-model.png" /></p>
-<p><em>The model (6-node triangles drawn in grey). Coloured edges carry convection films, dotted
+<p><em>The model (6-node triangles drawn in grey). Colored edges carry convection films, dotted
 edges are thermal contacts. Edges with neither are insulated or bonded.</em></p>
 <table>
 <thead>
@@ -394,12 +396,12 @@ hours later. After 6 h the model is close to, but not at, steady state. The larg
 still to come is 4.4 K, in the outer flange.</p>
 <p><img alt="Animation of the heat-up" src="../img/pump-heatup.gif" /></p>
 <p><em>The heat-up as an animation, written by <code>api.export_animation</code>. A frame every minute for
-the first hour, then every 5 minutes. All frames use one colour scale.</em></p>
+the first hour, then every 5 minutes. All frames use one color scale.</em></p>
 <p><img alt="Temperature at the end of the heat-up" src="../img/pump-T-6h.png" /></p>
 <p><em>Temperature at 6 h, plotted by <code>api.plot_contour</code> (°C; x = r and y = z in mm). The
 extremes are 179.2 °C on the casing wall and 35.9 °C on the jacket-cooled stator shell.</em></p>
 <p><img alt="Temperature, steady hot case" src="../img/pump-T-steady.png" /></p>
-<p><em>Temperature in the steady hot case (a steady result is stored at t = 0 s).</em></p>
+<p><em>Temperature in the steady hot case. A steady result has no time, so its title says "steady state".</em></p>
 <h3 id="heat-flows-over-time">Heat flows over time<a class="headerlink" href="#heat-flows-over-time" title="Permanent link">&para;</a></h3>
 <p><img alt="History of the heat-up" src="../img/pump-history.png" /></p>
 <p><em>Top: heat through each film. Middle: flange bore and rim temperatures and the mean stud
@@ -469,7 +471,7 @@ Below is the bore-minus-rim temperature difference.</em></p>
 </table>
 <p>The studs carry 13 % of the heat that enters the flange: 479 W of 3.65 kW.</p>
 <p><img alt="Heat flux in the steady hot case" src="../img/pump-flux.png" /></p>
-<p><em>Heat-flux magnitude (logarithmic colour scale) with heat-flow lines in white and isotherms
+<p><em>Heat-flux magnitude (logarithmic color scale) with heat-flow lines in white and isotherms
 every 20 K in cyan. The right panel zooms in on the joint and the stud ring.</em></p>
 <p>The cooling passage is a strong sink. The highest flux, about 88 kW/m², is in the barrier
 next to the passage. Heat crosses the seated joint and fans out into the flange, and a
@@ -633,9 +635,9 @@ gives this warning when the time step is below h²ρc/(6k) in more than 5 % of t
 and this model has none: H starts at the initial temperature of 40 °C and rises smoothly.</p>
 <div class="admonition note">
 <p class="admonition-title">Heat across a contact</p>
-<p>The program does not yet write the heat across a contact to the results file (see
-<a href="../../limitations/#thermal-contact">Limitations</a>). The example evaluates it from the
-stored temperatures with the solver's own contact terms (<code>closure_model.ContactHeats</code>).
+<p>The program writes the heat across a contact to the results file (<code>contact_heat:&lt;name&gt;</code>,
+from side A to side B; Results &gt; Contact-heat history shows it). The example reads it
+and applies the sign of <code>closure_model.CONTACT_SIDES</code> (<code>closure_model.ContactHeats</code>).
 The heat-flux and contact-jump figures are post-processed by the showcase scripts from
 the stored nodal temperatures: a linear gradient in each element and the nodal jump
 across each contact.</p>
@@ -655,7 +657,7 @@ across each contact.</p>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href="../../tutorials/cold-plate/" class="btn btn-neutral float-left" title="Cold plate with a water stream"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../../units/" class="btn btn-neutral float-right" title="Units">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../oil-cooler/" class="btn btn-neutral float-right" title="Counterflow double-pipe oil cooler">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -685,7 +687,7 @@ across each contact.</p>
       <span><a href="../../tutorials/cold-plate/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../../units/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../oil-cooler/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>

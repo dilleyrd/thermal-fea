@@ -54,13 +54,15 @@
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#selecting-in-the-viewport">Selecting in the viewport</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#picking-in-the-view">Picking in the view</a>
+    </li>
         </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-workflow">The workflow</a>
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#1-geometry">1. Geometry</a>
     </li>
-    <li class="toctree-l3"><a class="reference internal" href="#2-materials-and-regions">2. Materials and regions</a>
+    <li class="toctree-l3"><a class="reference internal" href="#2-materials-and-parts">2. Materials and parts</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#3-loads-and-boundary-conditions">3. Loads and boundary conditions</a>
     </li>
@@ -105,6 +107,8 @@
               <p class="caption"><span class="caption-text">Examples</span></p>
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../examples/pump-closure/">Main closure of a canned-motor pump</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../examples/oil-cooler/">Counterflow double-pipe oil cooler</a>
                   </li>
               </ul>
               <p class="caption"><span class="caption-text">Reference</span></p>
@@ -156,24 +160,67 @@ worked problems.</p>
 <h2 id="the-window">The window<a class="headerlink" href="#the-window" title="Permanent link">&para;</a></h2>
 <p>Start the program as described in <a href="../installation/#start-the-program">Installation</a>.</p>
 <ul>
-<li><strong>Model</strong> dock (top left): the model tree.</li>
+<li><strong>Model</strong> dock (top left): the model tree. It has two columns, the name and a summary of
+  each item. The dock title shows the model, for example "Model — plate · planar · t 1 m · K"
+  (name, planar or axisymmetric, the thickness of the parts, the temperature unit).
+  View &gt; Summary column hides the summary texts (the dots stay). A column of dots in front
+  of the summaries is a to-do list: a <strong>yellow ring</strong> is a step still to do, a <strong>green
+  disc</strong> a step done. The steps are Geometry (built), Parts (every part has a material),
+  Mesh (generated and current), Loads &amp; Boundary Conditions (something sets the temperature
+  level), Initial Condition (transient analyses only; green from the start) and Results
+  (green when they match the model). A <strong>red disc</strong> is a mistake on one of your own items (a
+  load with no selection, for example), on that item only. Hover over a dot to read what is
+  to do or wrong. The dots follow your edits.</li>
 <li><strong>Properties</strong> dock (below it): the panel of the item selected in the tree.</li>
 <li><strong>Viewport</strong> (centre): the geometry, the mesh, load symbols and result plots.</li>
 <li><strong>Messages</strong> dock (bottom): the solver log. An <strong>Issues</strong> dock is tabbed with it and lists
-  the findings of validation. The View menu shows and hides the docks, and switches the
-  load symbols on and off ("Load symbols").</li>
-<li><strong>Toolbar</strong>: the selection modes None, Point, Curve, Surface, Node and Element, and
-  "Fit view" (the key F).</li>
+  the steps still to do ("To do" rows) and then the mistakes and warnings found by
+  validation; it refreshes itself after every edit. The View menu shows and hides the docks, and switches the
+  load symbols on and off ("Load symbols"), the part names on and off ("Part names"), the
+  load values on and off ("Load values"), and chooses how the viewport is colored
+  ("Color by": Part, Material or None). View &gt; <strong>Stretch</strong> draws a slender model with one
+  axis stretched (see below).</li>
+<li><strong>Toolbar</strong>: the selection modes None, Point, Boundary, Part, Node and Element, and
+  "Fit view" (the key F). In a 2D model a boundary is a curve and a part is a surface.</li>
 </ul>
 <p>Menus: File, Edit, View, Geometry, Mesh, Solve, Results, Tools, Help.</p>
 <h3 id="selecting-in-the-viewport">Selecting in the viewport<a class="headerlink" href="#selecting-in-the-viewport" title="Permanent link">&para;</a></h3>
-<p>A click selects the item under the pointer (8 pixels of tolerance). Ctrl-click adds to or
-removes from the selection. A click on nothing clears it. A drag longer than 4 pixels
-selects by a box: curves must lie wholly inside the box, surfaces are chosen by their
+<p>A click selects the item under the pointer (8 pixels of tolerance) and only that item. A
+click on nothing clears it. A drag longer than 4 pixels
+selects by a box: boundaries must lie wholly inside the box, parts are chosen by their
 bounding box, elements by their centre. Changing the selection mode clears the selection.
-The mouse wheel zooms and the middle button pans.</p>
+The mouse wheel zooms and the middle button pans. (To collect several entities, start a
+pick, below: a click then adds or removes.)</p>
+<p><strong>The mouse wheel in panels.</strong> Over a panel the wheel scrolls it. A closed dropdown does
+not take the wheel (it opens with a click, and its list then scrolls), and a number box or
+slider takes it only after you have clicked into it, so scrolling never changes a value by
+accident.</p>
+<p><strong>Stretching the view.</strong> A 1.2 mm wall over 2 m cannot be seen at true scale. Choose View &gt;
+Stretch &gt; "Stretch y × 20" (or x, or another factor from 2 to 100) to draw one axis longer;
+in an axisymmetric model the axes are called r and z. The view says "Stretched y × 20: not
+true scale" in its corner. View &gt; Stretch &gt; True scale goes back. Picking follows what you
+see.</p>
+<h3 id="picking-in-the-view">Picking in the view<a class="headerlink" href="#picking-in-the-view" title="Permanent link">&para;</a></h3>
+<p>Every pick in the window works the same way: a selection field's New and Edit icons, the
+Selections panel's Add and Remove, a stream's path, the points and nodes of a result item,
+the probe (which reports in the status bar), and the geometry dialogs.</p>
+<ul>
+<li>A yellow strip in the panel shows what to click and counts what you have picked ("2
+  boundaries picked"). It is there only while you pick.</li>
+<li>What you have picked is marked in the view.</li>
+<li>The toolbar switches itself to the kind of entity the pick needs (a field that accepts
+  boundaries or points starts in Boundary) and switches back afterwards. You do not choose
+  the mode.</li>
+<li>In a pick of several entities a click adds the entity you click, and a click on one that
+  is already picked removes it. A click on empty space changes nothing, and a drag box adds
+  everything inside it. (A pick of one thing, such as the probe, takes the click as the
+  choice.) There is no Ctrl-click.</li>
+<li><strong>Enter</strong> confirms (the strip's button, for example "Create selection"), <strong>Esc</strong> cancels
+  and changes nothing. Starting another pick cancels the running one: only one pick runs
+  at a time.</li>
+</ul>
 <h2 id="the-workflow">The workflow<a class="headerlink" href="#the-workflow" title="Permanent link">&para;</a></h2>
-<p>The model tree lists the parts of a model in the order you normally fill them in:</p>
+<p>The model tree lists the items of a model in the order you normally fill them in:</p>
 <table>
 <thead>
 <tr>
@@ -187,12 +234,16 @@ The mouse wheel zooms and the middle button pans.</p>
 <td>the geometry operations, in the order they were applied</td>
 </tr>
 <tr>
-<td>Materials</td>
-<td>the materials used by the model</td>
+<td>Parts</td>
+<td>which material (and thickness and material angle) each part has; a part is a named selection of surfaces</td>
 </tr>
 <tr>
-<td>Regions</td>
-<td>which material (and thickness and material angle) each surface selection has</td>
+<td>Selections</td>
+<td>every named selection, with its count and the objects that use it</td>
+</tr>
+<tr>
+<td>Materials</td>
+<td>the materials used by the model</td>
 </tr>
 <tr>
 <td>Mesh</td>
@@ -207,29 +258,31 @@ The mouse wheel zooms and the middle button pans.</p>
 <td>fixed temperatures, fluxes, convection, radiation, symmetry, ...</td>
 </tr>
 <tr>
-<td>Contacts</td>
-<td>thermal contact between regions</td>
-</tr>
-<tr>
-<td>Flow</td>
-<td>streams and networks</td>
-</tr>
-<tr>
-<td>Enclosures</td>
-<td>enclosure radiation (not available in this version)</td>
+<td>Contacts · Flow · Enclosures</td>
+<td>one dimmed line while the model has no contact, stream, network or enclosure; once one is added it is replaced by the three sections Contacts (thermal contact between parts), Flow (streams and networks) and Enclosures (enclosure radiation, not available in this version)</td>
 </tr>
 <tr>
 <td>Analysis Settings</td>
 <td>steady or transient, time stepping, output, nonlinear controls</td>
 </tr>
 <tr>
-<td>Solution</td>
-<td>the result objects (contour plots, vector plots) after a solve</td>
+<td>Results</td>
+<td>the result items: contour plots and vector plots after a solve, and the nodal histories and path plots you add</td>
 </tr>
 </tbody>
 </table>
 <p>Right-click a node to see its actions. Loads can be added, renamed, duplicated, suppressed
-and deleted. Materials, streams, contacts and enclosures can be renamed, duplicated and deleted.</p>
+and deleted. Materials, streams, contacts and enclosures can be renamed, duplicated and
+deleted. Parts, selections and geometry steps can be renamed; a part or an unused selection
+can be deleted. Right-click the dimmed line "Contacts · Flow · Enclosures" to Add contact,
+Add stream or Create network.</p>
+<p>The second column of the tree summarises each item, for example "k 52 W/(m K) · custom" for a
+material, "2 boundaries · convection Convection 1" for a selection, or "T3 · 0.025 m ·
+1 210 nodes · 2 290 elements · current" for the mesh. Temperatures there are shown with
+four significant digits.</p>
+<p><strong>Inspecting.</strong> In the Point, Boundary or Part mode, hover over an entity: a tooltip names
+it, its selections and the loads on it. A single click (while no pick is running)
+shows the same report in the status bar and puts the items it names in bold in the tree.</p>
 <h3 id="1-geometry">1. Geometry<a class="headerlink" href="#1-geometry" title="Permanent link">&para;</a></h3>
 <p>The Geometry menu has Point..., Line..., Arc..., Spline..., Rectangle..., Circle...,
 Polygon..., Surface from curves..., Union..., Cut..., Intersect..., Translate...,
@@ -238,6 +291,9 @@ Rebuild geometry.</p>
 <p>Each operation opens a dialog with numeric entry. The geometry is rebuilt by itself after
 every OK. Notes:</p>
 <ul>
+<li>Click a step in the tree to highlight what it owns in the viewport. Right-click a step &gt;
+  Rename (or edit the name in place) to give it a name of your own; later steps that refer
+  to it follow.</li>
 <li>For Union, Cut and Intersect select the shapes in the viewport first. The earliest
   selected shape (in history order) is the object; the others are the tools.</li>
 <li>The parameters of Translate, Rotate, Mirror and Scale follow the display units: lengths
@@ -248,58 +304,188 @@ every OK. Notes:</p>
   reported. Edit &gt; Undo recovers.</li>
 <li>DXF import needs the <code>dxf</code> extra (<a href="../installation/#optional-extras">Installation</a>). See
   <a href="../limitations/#dxf-import">Limitations</a> for what it ignores.</li>
-<li>A new model is a planar model. The window has no control to change that.</li>
+<li>A new model is a planar model. To make it axisymmetric, set "Geometry type" in Analysis
+  Settings (step 5); draw the geometry with x as the radius.</li>
 </ul>
-<h3 id="2-materials-and-regions">2. Materials and regions<a class="headerlink" href="#2-materials-and-regions" title="Permanent link">&para;</a></h3>
-<p>Right-click Materials and choose Add material. The new material starts as a copy of the
-first library material, so check every value. Each physical property has a mode box
-(Constant, Table or Expression) above its value; leave it on Constant for a constant.
-Tools &gt; Material library... opens the built-in library (<a href="../materials/">Materials</a>).</p>
-<p>Right-click Regions and choose Add region. In its Selection field press "Pick in
-viewport", set the toolbar to Surface, click the surfaces, press Apply, then press "Pick in
-viewport" again to switch picking off. Choose the Material, and set the Thickness (planar
-models) and the Material angle if needed.</p>
+<h3 id="2-materials-and-parts">2. Materials and parts<a class="headerlink" href="#2-materials-and-parts" title="Permanent link">&para;</a></h3>
+<p>Right-click Materials and choose Add material. The new material starts with every property at
+0, which means "not set yet": Validate refuses a conductivity of 0, and a transient analysis
+also refuses a density or specific heat of 0. Each physical property has a mode box
+(Constant, Table or Expression) above its value; leave it on Constant for a constant. The
+<strong>Conductivity</strong> box starts with a choice, Isotropic or Orthotropic. Isotropic, the start,
+shows one row, "Conductivity k": the same conductivity in every direction. Orthotropic
+(laminations, fibers, layered boards) shows "k₁ along the material axis" and "k₂ across the
+axis", each with its own mode box; each part that uses the material then sets the direction
+of the axis with its Material angle (0 = along x). Changing the choice from Isotropic to
+Orthotropic copies k into k₂, and the way back drops k₂. Density ρ and specific heat c are
+in the <strong>Heat storage</strong> box, which a transient analysis uses.
+Tools &gt; Material library... opens the built-in library (<a href="../materials/">Materials</a>).
+To start from a library material, select the material, type part of a name in the "From
+library" box (built-in entries first, then your own marked "(user)"), and press Use library
+values: the conductivity, density, specific heat and phase change are copied in one undo step
+and the material keeps its name, so its parts stay assigned. The summary of the material
+reads "<entry> · library", or "<entry> · edited" after you change a value, or "k ... · custom"
+for a material that never came from the library; the panel shows the source, and <strong>Restore
+library values</strong> brings an edited material back.</p>
+<p>Right-click Parts and choose Add part. A part "Part 1" appears; its panel has the fields
+Name, Selection, Material, Thickness and, only for an orthotropic material, Material angle. Rename the part (for example "Plate").</p>
+<p><strong>The selection field.</strong> Every load, part, contact, stream and mesh setting that applies to
+geometry does so through a named selection, and every such field looks the same: one row
+with the role as its label ("Boundary", "Part", "Point"; "Selection" in a part's own panel),
+a dropdown of the model's selections that fit with their sizes ("cooled · 1 boundary",
+"plate · 2 parts"), and the icons below. A new field shows "(none)".</p>
+<ul>
+<li><strong>Choosing another selection from the dropdown does not change the object yet.</strong> The
+  dropdown gets a colored border, a note says "Not applied", and two icons appear: the
+  check mark <strong>Update</strong> (apply the choice; one undo step) and the arrow <strong>Revert</strong> (go
+  back to the stored selection). Leaving the panel with a change waiting drops it, and the
+  status bar says "Selection change not applied".</li>
+<li><strong>The crosshair icon (New selection)</strong> picks a new selection in the view, as described
+  under "Picking in the view". The toolbar goes to the right mode by itself (Boundary for
+  a load, Part for a part). The strip explains that the entities you pick are saved as a
+  selection, a named set that this load uses and that other loads can reuse. Click the
+  entities (each click adds one, a click on a picked one removes it), type a name in the
+  Name box (it starts empty; the button stays disabled until something is picked and the
+  name is valid and unused) and press <strong>Create selection</strong> (or Enter). The selection is made
+  and the field uses it in one undo step. A name that is already used is refused with a red
+  message under the box.</li>
+<li><strong>The pencil icon (Edit)</strong> changes the entities of the field's current selection. The strip
+  says which other objects also use it. <strong>Save</strong> rewrites the selection; <strong>Save as new</strong>
+  stores the picked entities under the name you type and uses that instead, leaving the
+  other users alone.</li>
+<li>A field that holds several selections (a stream's walls, the mesh's structured parts)
+  lists them, each with a pencil and a cross to remove it, above the same row. The dropdown
+  there reads "(add a selection…)"; adding or removing waits for Update too.</li>
+</ul>
+<p>Choose the Material, and set the Thickness (planar models) and the Material angle if
+needed. Parts and materials have a color swatch; the viewport fills use the same colors
+(View &gt; Color by). View &gt; Part names writes the part names in the view.</p>
+<p>The Selections section lists every named selection with its users. Click one to highlight
+it. Its panel shows Name (renaming it renames it wherever it is used), Kind, Entities,
+Bounds parts and Used by (each user is a link), and has the buttons "Add from viewport",
+"Remove from viewport" and Delete (not available while the selection is used). The first
+two start a pick like the others, with the strip buttons "Add" or "Remove". With the
+focus on the tree, Page Down and Page Up step through the selections.</p>
 <h3 id="3-loads-and-boundary-conditions">3. Loads and boundary conditions<a class="headerlink" href="#3-loads-and-boundary-conditions" title="Permanent link">&para;</a></h3>
 <p>Right-click Loads &amp; Boundary Conditions, choose Add, then one of:</p>
 <p>Add Fixed Temperature, Add Heat Flux, Add Heat Flow, Add Heat Generation,
 Add Heat Power, Add Convection, Add Correlation Convection, Add Radiation to Ambient,
 Add Symmetry, Add Adiabatic.</p>
-<p>Each load has a Selection field that works as described for regions (set the toolbar to
-Curve for edges). Selecting a load in the tree highlights its curves, and the viewport
-shows load symbols.</p>
+<p>Each load has a selection field that works as described for parts. Its label is the role:
+"Boundary" (a Fixed Temperature says "Boundary or point"; Heat Generation and Heat Power
+say "Part"). Press the crosshair icon, click the boundaries, type a name such as "base" or
+"cooled" and press Create selection. Selecting a load in the tree highlights its boundaries,
+and the viewport shows load symbols. The labels of the fields carry their symbols:
+"Fluid temperature T∞", "Heat-transfer coefficient h", "Emissivity ε", "Temperature T".</p>
 <ul>
 <li><strong>Press Enter after typing a number.</strong> The value is applied when you press Enter or leave
-  the field. Each applied change is one undo step.</li>
+  the field. Each applied change is one undo step. (A change of selection is the exception:
+  it waits for the Update icon, as above.)</li>
 <li>A value may be a Constant, a Table against time, or an Expression of time, position and
   temperature. Expressions are always evaluated in SI units (<a href="../units/">Units</a>).</li>
 <li>Heat flows count as positive when they enter the body.</li>
+<li><strong>Add Correlation Convection</strong> and <strong>Add Radiation to Ambient</strong> first open a window
+  that asks for the values the load cannot do without: the correlation, the fluid and the
+  ambient temperature (convection), or the emissivity and the ambient temperature
+  (radiation). The fields start empty, the program fills in nothing, and <strong>OK</strong> is enabled
+  only when every field is valid; <strong>Cancel</strong> adds nothing. Temperatures are typed in the
+  display unit. The fluid may stay empty for the <code>power_law</code> correlation, which needs none.
+  A model from a file or a script that still has an empty correlation or fluid fails
+  validation, and an ambient temperature of 0 K or an emissivity of 0 gives a warning.</li>
 <li>Correlation Convection takes its heat-transfer coefficient from a
   <a href="../correlations/">correlation</a>. A correlation used outside its validity range still
-  gives a value and logs one warning.</li>
-<li>A Contact (right-click Contacts, Add contact) starts with an empty selection and a
-  conductance of 0, which you must set. A temperature-dependent conductance is refused.</li>
-<li>Streams are under Flow: right-click the node Streams and choose Add stream. The Network
+  gives a value and logs one warning. The correlations are listed by their readable names
+  (for example "Vertical plate (Churchill–Chu)"), not by their identifiers. The panel keeps the
+  correlation, fluid, fluid temperature T∞, velocity and extra inputs in its main box;
+  the characteristic length, face direction, wall temperature and multiplier are under the
+  collapsed line "More" (its title counts the values you changed).</li>
+<li>A Contact (right-click Contacts, Add contact; while the model has none, right-click the
+  dimmed line "Contacts · Flow · Enclosures") starts with an empty selection ("Interface
+  boundaries") and a conductance of 0, which you must set. A temperature-dependent
+  conductance is refused.</li>
+<li>Streams are under Flow: right-click the node Streams and choose Add stream (while the
+  model has no stream, use the dimmed line "Contacts · Flow · Enclosures"). The Network
   node is also under Flow. Results &gt; Flow results...
-  shows the fluid temperature along the stream.</li>
-<li>Tools &gt; HTC calculator... evaluates a correlation at single values without a model.</li>
+  shows the fluid temperature along the stream. A stream's panel has four boxes: "Fluid and
+  flow" (fluid, mode, walls, inlet temperature, mass flow), "Cross-section", "Path" and
+  "Heat-transfer coefficient". The last one is collapsed: under its "More" line are the wall
+  roughness, the number of cells, the Nusselt option, the coefficient multiplier and the
+  coefficient override. The walls are a list of boundary selections, handled like the
+  selection fields above. The Path box has "Pick path", which starts a pick: click the
+  points from the inlet to the outlet (each is drawn as a numbered marker), then press
+  "Use path" (Enter) when you have at least two. "Clear path" empties it. A new stream's
+  mass flow box starts at its empty mode "From network" with the number box disabled; choose
+  <strong>Constant</strong> in the mode box, then type the value and press Enter (leave it on "From
+  network" only when a flow network supplies the flow).</li>
+<li>Tools &gt; HTC calculator... evaluates a correlation at single values without a model.
+  For the internal-duct correlation it also asks for the cross-section (default circular).</li>
 </ul>
 <h3 id="4-mesh">4. Mesh<a class="headerlink" href="#4-mesh" title="Permanent link">&para;</a></h3>
-<p>Click the Mesh node. The panel has, among others, "Global element size", "Element order"
-and "Element shape". Press <strong>Generate mesh</strong> (or use Mesh &gt; Generate mesh). The status bar
-reports the number of nodes and elements and the mesh is drawn in the viewport.</p>
+<p>Click the Mesh node. The panel is a column of framed boxes, each with a title and a
+one-line description:</p>
+<ul>
+<li><strong>Element size:</strong> "Global element size", and the tables "Boundary sizes" and "Point sizes".</li>
+<li><strong>Element type:</strong> "Element order" (Linear (1) or Quadratic (2)) and "Element shape"
+  (Triangles or Quadrilaterals (quad-dominant)). Under the collapsed line "More" are the
+  "Algorithm" and the "Smoothing passes"; the title counts the values you changed.</li>
+<li><strong>Structured mesh:</strong> the list "Structured parts" and the table "Boundary divisions".</li>
+<li><strong>Refinements:</strong> a table of smaller elements near a boundary or point.</li>
+<li><strong>Statistics and quality</strong> (after meshing).</li>
+</ul>
+<p>Boundary sizes, point sizes, boundary divisions and the refinements are small tables, not
+typed text. Each row has a dropdown of the model's selections that fit (boundaries or
+points, with their sizes), the value box with its unit ("Element size [m]", or "Elements"
+for a count), and a cross to remove it. Press <strong>+ Add</strong> below the table to add a row: choose
+the selection, type the value and press Enter (or the check mark). Press <strong>New…</strong> to pick a
+new selection in the view (as for a selection field, ending with "Create selection"); a row
+for it is added and you type its value. Choosing another selection in an existing row waits
+for the check mark (Update) or Enter in the row's value box, which applies the whole row;
+the arrow (Revert) drops the change. The row you are editing is highlighted in the view.
+Press <strong>Generate mesh</strong> (or use Mesh &gt; Generate mesh). The status bar
+reports the number of nodes and elements and the mesh is drawn in the viewport, and the dot
+of the Mesh node turns green. Mesh &gt; <strong>Clear mesh</strong> removes the mesh again (it is disabled
+while there is none); it is not an undo step and it marks any results out of date.</p>
 <h3 id="5-analysis-settings-and-initial-condition">5. Analysis settings and initial condition<a class="headerlink" href="#5-analysis-settings-and-initial-condition" title="Permanent link">&para;</a></h3>
-<p>Click Analysis Settings. "Analysis type" is <code>steady</code> or <code>transient</code>. A transient analysis
-shows "End time", "Initial time step", "Smallest time step", "Largest time step",
-"Adaptive time step", "Time-step tolerance", "Largest temperature change per step",
-"Theta", "Lumped capacitance" and the output controls ("Output steps", "Store every n-th
-step", "Output times"). The nonlinear controls are "Residual tolerance", "Temperature
-tolerance", "Maximum iterations" and "Line search".</p>
-<p>Click Initial Condition for a transient analysis. "Kind" is <code>uniform</code>, <code>expression</code>,
-<code>per_region</code> or <code>from_results</code>. The initial state (step 0) is always stored.</p>
+<p>Click Analysis Settings. "Geometry type" is <code>Planar</code> or <code>Axisymmetric</code>. In an axisymmetric
+model x is the radius and the axis x = 0 is drawn in the viewport; parts then have no
+Thickness. Changing it is one undo step and marks the mesh and the results out of date.
+"Analysis type" is Steady or Transient. The panel is a column of framed boxes:</p>
+<ul>
+<li><strong>Analysis:</strong> "Geometry type" and "Analysis type". A steady analysis shows only this box
+  and the Convergence box.</li>
+<li><strong>Time</strong> (transient): "End time".</li>
+<li><strong>Time stepping</strong> (transient): "Adaptive time step" and "Largest time step". Under the
+  collapsed line "More" are "Initial time step", "Smallest time step", "Time-step
+  tolerance" (shown only with an adaptive step) and "Largest temperature change per
+  step". An empty optional box says what empty means in grey: the initial step is
+  "suggested from the mesh", the largest step and the largest temperature change are "no
+  limit".</li>
+<li><strong>Integration (advanced)</strong> (transient, collapsed; its title names the method): "Time
+  integration" is a choice of Backward Euler (θ = 1, default), Galerkin (θ = 2/3) and
+  Crank-Nicolson (θ = 1/2), and "Lumped capacitance". The model stores the number θ; a
+  value set elsewhere, from a script, shows as "Custom (θ = …)". Open the box to change it.</li>
+<li><strong>Results to store</strong> (transient): "Output steps" (All steps, Every n-th step, At given
+  times), and then "Store every n-th step" or "Output times" as the choice needs.</li>
+<li><strong>Convergence (advanced)</strong> (collapsed): "Residual tolerance", "Temperature tolerance",
+  "Maximum iterations" and "Line search". Its title counts the values that are not the
+  default, for example "Convergence (advanced) · 2 changed".</li>
+</ul>
+<p>Validate and Solve are below the boxes.</p>
+<p>Click Initial Condition for a transient analysis. "Kind" is Uniform, Expression of x and y,
+Per part, or From a results file, and the panel shows only the rows of the chosen kind.
+Uniform and Expression show "Temperature". Per part shows "Temperature per part", a table
+like those of the Mesh panel: one row per part selection (the dropdown lists the part
+selections, "plate · 2 parts"), the temperature, and the same <strong>+ Add</strong>, <strong>New…</strong>, check
+mark, arrow and cross. From a results file shows "Results file", a box with a folder icon
+beside it that opens a file chooser for an <code>.h5</code> file; the box can also be typed in. The
+initial state (step 0) is always stored. Validate refuses a results file that is the one the
+solve will write (see "Files and where results are stored" below).</p>
 <h3 id="6-validate-and-solve">6. Validate and solve<a class="headerlink" href="#6-validate-and-solve" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Solve &gt; <strong>Validate</strong> checks the model before solving and lists errors and warnings in
-  the Issues dock. Errors must be fixed first.</li>
+<li>Solve &gt; <strong>Validate</strong> checks the model before solving. It lists every step still to do
+  at once (the status bar says "To do: ...", and the Issues dock starts with "To do" rows,
+  the same steps as the yellow dots in the tree) and then the errors and warnings. Errors
+  must be fixed first.</li>
 <li>Solve &gt; <strong>Solve</strong> runs the analysis on its own thread. A window titled "Solving" shows
   the progress and stays open, with a "Finished" state, so you can read the residual chart.</li>
 <li>Solve &gt; <strong>Cancel solve</strong> stops a run. The steps already written are kept.</li>
@@ -308,17 +494,54 @@ tolerance", "Maximum iterations" and "Line search".</p>
 <p>The Messages dock shows the log, including the heat entering through each load and the
 relative imbalance of the energy balance.</p>
 <h3 id="7-results">7. Results<a class="headerlink" href="#7-results" title="Permanent link">&para;</a></h3>
-<p>After a solve the Solution node holds a temperature contour (for example "Temperature 1").
-Its panel has "Levels", "Banded (otherwise smooth)", "Colour scale" and "Mesh overlay",
+<p>After a solve the Results node holds a temperature contour (for example "Temperature 1").
+Its summary in the tree reads "contour · current", or "contour · out of date" when the model
+changed since the solve. Its panel starts with a header (Analysis, Mesh, Results written,
+Status) and has "Levels", "Banded (otherwise smooth)", "Color scale" and "Mesh overlay",
 and, for a transient run, a "Step" slider and spin box, a "Time" box and "Play".</p>
+<p><strong>Result items.</strong> Contour plots, vector plots, nodal histories and path plots are items
+under Results, saved with the model. Each has its own panel, and right-click &gt; Rename,
+Duplicate and Delete work on all of them (adding, deleting and changing one is an undo step).
+A contour or vector plot says "current" or "out of date" in the tree. Each item has a toggle that hides what it draws
+without deleting it and keeps its settings: the checkbox <strong>Show in the view</strong> in the Display
+box of a contour or vector plot, "Show the nodes in the view" for a nodal history and "Show
+the path in the view" for a path plot. A new solve redraws the items and their charts. The
+panel of a contour also has "Banded", "Mesh overlay", "Mark minimum and maximum", the
+animation controls and a "Probe" box.</p>
 <p>The Results menu has: Add contour, Add vector plot, Probe, Play animation, Nodal
-history..., Path plot..., Finish path plot, Cancel path plot, Heat-flow history, Energy
-balance and Flow results.... Nodal history and Path plot ask you to pick nodes or path
-points in the viewport first. Probe shows x, y and the value at the pixel you click. It is
-a rough check; use the CSV export for exact values.</p>
-<p>File &gt; Export has: Viewport image..., Nodal results (CSV)..., ParaView (VTU)... and
-Animation (GIF).... The CSV has the columns <code>step, time, node, x, y, T, qx, qy</code> in SI
-units. Charts have their own export.</p>
+history..., Path plot..., Heat-flow history, Contact-heat history, Mean-h history, Energy
+balance and Flow results.... The heat-flow and energy charts need no input and are windows,
+which redraw after a new solve.</p>
+<ul>
+<li><strong>Nodal history...</strong> adds an item "Nodal history 1" with the nodes that are selected in the
+  view. If none are, its panel starts the pick at once. The panel lists the nodes ("node 412
+  · (0.6, 0.2) m", each with a cross), the button <strong>Pick nodes</strong> (a pick in Node mode that
+  starts from the item's nodes; a click adds a node and a click on a picked node removes
+  it; <strong>Use nodes</strong> or Enter stores them), the quantity and <strong>Plot</strong>. The nodes are marked in the view with their
+  numbers ("node 412"), the same numbers as the chart's legend.</li>
+<li><strong>Path plot...</strong> adds an item "Path 1" whose panel has two boxes. <strong>Path</strong> ("Where
+  the values are taken, from A to B"): "Defined by" Two points (type A and B or press the
+  crosshair beside each; "Snap A and B to the nearest nodes"; "Samples"), Along boundaries
+  (a Boundary selection field whose curves join end to end; the samples are the mesh nodes
+  on them) or Points (a list of points typed or picked with "Add points"); and "Run from B
+  to A". <strong>Plot</strong>: "Quantity", "Times" (empty: the displayed step; several times are
+  overlaid on one chart), "Horizontal axis" (distance along the path, x or y; r or z in an
+  axisymmetric model), "Show the path in the view" and <strong>Plot</strong>. A selected path is drawn in
+  the view with its ends labeled A and B. There is no longer a Finish path plot or Cancel
+  path plot in the menu.</li>
+<li><strong>Probe</strong> shows x, y and the value at the pixel you click, and each click inside the model
+  leaves a marker with its value and unit; the markers follow the displayed step, field and
+  units, and are cleared when you turn Probe off. While it is on, the status bar says
+  "Probe: click in the view to read values · Esc to stop". It is a rough check; use the CSV export
+  for exact values.</li>
+</ul>
+<p>File &gt; Export has: Viewport image..., Nodal results (CSV)..., ParaView (VTU)...,
+Animation (GIF)... and Report (HTML).... The CSV has the columns <code>step, time, node, x, y, T,
+qx, qy</code> in SI units. Charts have their own export.</p>
+<p>The report is one HTML file that opens in any browser and needs no other files. For the
+displayed step it shows the model, the materials, the mesh and its quality, every load with
+its values, the solver settings and step counts, and the energy balance. It also has a
+contour plot of the displayed field, and for a transient run the heat-flow history.</p>
 <h2 id="which-things-are-out-of-date">Which things are out of date<a class="headerlink" href="#which-things-are-out-of-date" title="Permanent link">&para;</a></h2>
 <p>An edit makes parts of the work out of date. What is affected depends on what you changed:</p>
 <table>
@@ -345,9 +568,13 @@ units. Charts have their own export.</p>
 </table>
 <p>How it shows:</p>
 <ul>
-<li>Results panels show "These results are out of date: the model changed since the solve."</li>
-<li>Chart windows are marked "(out of date)" in their title when new results arrive.
-  They are not redrawn.</li>
+<li>The summary of each result in the tree reads "contour · out of date", the viewport title
+  ends " · out of date", and the result panel shows "These results are out of date: the model
+  changed since the solve" followed by the list of changes (for example the old and new value
+  of a heat-transfer coefficient). Undoing the change makes the results current again.</li>
+<li>The charts of nodal histories and path plots, and the heat-flow and energy-balance
+  charts, are drawn again when new results arrive. Other chart windows are marked "(out of
+  date)" in their title and are not redrawn.</li>
 <li>Solve is not available while the geometry or the mesh is out of date. Press Rebuild
   geometry and Generate mesh first (the status bar says "The mesh is out of date;
   regenerate it before solving").</li>
@@ -393,7 +620,7 @@ steps are added to the same results file.</p>
 <code>api.solve(model, mesh, path=..., restart=True)</code>.</p>
 <p>What to know:</p>
 <ul>
-<li>The mesh, the materials, thicknesses and material angles of the regions, and the
+<li>The mesh, the materials, thicknesses and material angles of the parts, and the
   streams must be the same as in the results file, or the restart is refused and the file
   is left unchanged. So is a steady solution, a last step that did not converge, and an end
   time the file has already reached.</li>
