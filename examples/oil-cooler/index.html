@@ -425,7 +425,9 @@ those of the inlet temperatures, as the solver uses them. Then, by hand:</p>
 <h2 id="building-the-model-in-the-window">Building the model in the window<a class="headerlink" href="#building-the-model-in-the-window" title="Permanent link">&para;</a></h2>
 <p>These steps build the steady model in the window. The model they build gives the same
 results as the script: oil outlet 321.781 K, water outlet 299.517 K, 119.537 W. See
-<a href="../../getting-started/">Getting started</a> for the window's layout and the pick workflow.</p>
+<a href="../../getting-started/">Getting started</a> for the window's layout and the pick workflow.
+The screenshots are taken with the current window by <code>scripts/oil_cooler_screenshots.py</code>,
+which follows these steps.</p>
 <p>Every pick works the same way:</p>
 <ol>
 <li>Press the crosshair icon of a selection field.</li>
@@ -435,16 +437,20 @@ results as the script: oil outlet 321.781 K, water outlet 299.517 K, 119.537 W. 
 <div class="admonition tip">
 <p class="admonition-title">Seeing a 1.2 mm wall that is 2 m long</p>
 <p>At true scale the wall is invisible when the whole length is in view. Choose
-<strong>View &gt; Stretch &gt; Stretch r × 100</strong> to see the whole tube; the view says "Stretched
-r × 100: not true scale" in its corner. <strong>View &gt; Stretch &gt; True scale</strong> goes back.</p>
+<strong>View &gt; Stretch &gt; Stretch r × 100</strong> to see the whole tube; the view says "Stretched</p>
+<p>r × 100: not true scale" in its corner. <strong>View &gt; Stretch &gt; True scale</strong> goes back. The
+screenshots of the whole tube use r × 100, those zoomed near z = 0 use r × 10.</p>
 </div>
 <h3 id="an-axisymmetric-model">An axisymmetric model<a class="headerlink" href="#an-axisymmetric-model" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>File &gt; New.</strong> Click <strong>Analysis Settings</strong> in the tree and set "Geometry type" to
-   <strong>Axisymmetric</strong>.<ul>
+<li>
+<p><strong>File &gt; New.</strong> Click <strong>Analysis Settings</strong> in the tree and set "Geometry type" to
+   <strong>Axisymmetric</strong>.</p>
+<ul>
 <li>The Model dock title reads "Model — Untitled · axisymmetric · K".</li>
 <li>x is now the radius r and y the axial position z.</li>
 </ul>
+<p><img alt="An axisymmetric model" src="../img/cooler-gui-01-axisymmetric.png" /></p>
 </li>
 </ol>
 <h3 id="the-copper-wall">The copper wall<a class="headerlink" href="#the-copper-wall" title="Permanent link">&para;</a></h3>
@@ -454,10 +460,15 @@ r × 100: not true scale" in its corner. <strong>View &gt; Stretch &gt; True sca
 <li>This is the wall from r = D_i/2 to D_o/2, from z = 0 to 2 m.</li>
 </ul>
 </li>
-<li><strong>View &gt; Fit view.</strong><ul>
+<li>
+<p><strong>View &gt; Fit view.</strong></p>
+<ul>
 <li>The wall is a thin vertical line. Zoom with the wheel near the bottom end (z = 0) to
   see it.</li>
 </ul>
+<p><img alt="Rectangle dialog" src="../img/cooler-gui-02-rectangle-dialog.png" /></p>
+<p><img alt="The wall near z = 0" src="../img/cooler-gui-03b-geometry-zoom.png" /></p>
+<p><em>The bottom 3 cm of the wall after zooming (Stretch r × 10).</em></p>
 </li>
 </ol>
 <h3 id="the-two-streams">The two streams<a class="headerlink" href="#the-two-streams" title="Permanent link">&para;</a></h3>
@@ -474,20 +485,28 @@ changed to the annulus. So open both "New stream" dialogs before creating either
 <li>Cross-section <strong>Circular</strong>, Inlet temperature [K] <code>350</code>.</li>
 </ul>
 </li>
-<li>In the second, for the water, press <strong>Create</strong> with:<ul>
+<li>
+<p>In the second, for the water, press <strong>Create</strong> with:</p>
+<ul>
 <li>Fluid <strong>Water</strong>;</li>
 <li>Flow area <code>1.8748e-04</code>, Wetted perimeter <code>0.10273</code>;</li>
 <li>Cross-section <strong>Annulus, inner surface heated</strong>, Diameter ratio D_i/D_o (annulus
   only) <code>0.635</code>, Inlet temperature <code>290</code>.</li>
 </ul>
+<p><img alt="New stream: oil" src="../img/cooler-gui-04a-new-stream-oil.png" /> <img alt="New stream: water" src="../img/cooler-gui-04b-new-stream-water.png" /></p>
 </li>
-<li>Under Flow &gt; Streams, rename "Stream 1" and "Stream 2" (right-click &gt; Rename) to <code>Oil</code>
-   and <code>Water</code>.</li>
+<li>
+<p>Under Flow &gt; Streams, rename "Stream 1" and "Stream 2" (right-click &gt; Rename) to <code>Oil</code>
+   and <code>Water</code>.</p>
+</li>
 <li><strong>Walls</strong>, in each stream's "Fluid and flow" box: press the crosshair icon of the
    "Walls" row and pick the wall.<ul>
 <li>Oil: the inner face of the wall (the left edge, r = D_i/2), named <code>oil wall</code>.</li>
 <li>Water: the outer face (the right edge, r = D_o/2), named <code>water wall</code>.</li>
-<li>The toolbar goes to <strong>Boundary</strong> by itself, and the picked wall is highlighted.</li>
+<li>The toolbar goes to <strong>Boundary</strong> by itself, and the wall is highlighted while you
+  pick it.</li>
+<li>To see a stream's wall again later, press the pencil of its entry; <strong>Cancel</strong> closes
+  the strip unchanged.</li>
 </ul>
 </li>
 <li><strong>Mass flow:</strong> set the mode to <strong>Constant</strong> first, then type <code>0.002</code> for the oil and
@@ -502,10 +521,16 @@ changed to the annulus. So open both "New stream" dialogs before creating either
 <li>Water: <code>0.00635, 2; 0.00635, 0</code> (down the annulus: this makes it counterflow).</li>
 </ul>
 </li>
-<li>Leave "Mode" at <strong>Along a path in the plane</strong>, and "Number of cells" (under <strong>More</strong> in
-   the "Heat-transfer coefficient" box) empty.<ul>
+<li>
+<p>Leave "Mode" at <strong>Along a path in the plane</strong>, and "Number of cells" (under <strong>More</strong> in
+   the "Heat-transfer coefficient" box) empty.</p>
+<ul>
 <li>Its hint reads "one per wall edge".</li>
 </ul>
+<p><img alt="Oil stream panel" src="../img/cooler-gui-05-stream-oil.png" /></p>
+<p><em>The oil stream's panel, with the pencil of the wall's entry pressed: the oil wall is the left face of the tube (highlighted).</em></p>
+<p><img alt="Water stream panel" src="../img/cooler-gui-06-stream-water.png" /></p>
+<p><em>The water stream's panel: the water wall is the right face.</em></p>
 </li>
 </ol>
 <h3 id="insulated-ends-material-and-part">Insulated ends, material and part<a class="headerlink" href="#insulated-ends-material-and-part" title="Permanent link">&para;</a></h3>
@@ -523,10 +548,14 @@ changed to the annulus. So open both "New stream" dialogs before creating either
 <li>The tree's summary reads "Copper (pure) · library".</li>
 </ul>
 </li>
-<li><strong>Part:</strong> right-click <strong>Parts</strong> &gt; <strong>Add part</strong>, name it <code>Tube</code>. In its Selection field
-   pick inside the wall and name the selection <code>tube</code>. Material "Material 1".<ul>
+<li>
+<p><strong>Part:</strong> right-click <strong>Parts</strong> &gt; <strong>Add part</strong>, name it <code>Tube</code>. In its Selection field
+   pick inside the wall and name the selection <code>tube</code>. Material "Material 1".</p>
+<ul>
 <li>The toolbar goes to <strong>Part</strong> by itself.</li>
 </ul>
+<p><img alt="Material from the library" src="../img/cooler-gui-07-material.png" /></p>
+<p><img alt="The part" src="../img/cooler-gui-08-part.png" /></p>
 </li>
 </ol>
 <h3 id="mesh">Mesh<a class="headerlink" href="#mesh" title="Permanent link">&para;</a></h3>
@@ -545,9 +574,15 @@ changed to the annulus. So open both "New stream" dialogs before creating either
 <li><strong>tube ends</strong>, <code>4</code>.</li>
 </ul>
 </li>
-<li>Press <strong>Generate mesh</strong>.<ul>
+<li>
+<p>Press <strong>Generate mesh</strong>.</p>
+<ul>
 <li>"Mesh generated: 1005 nodes, 800 elements": 200 along the tube, 4 across the wall.</li>
 </ul>
+<p><img alt="The mesh" src="../img/cooler-gui-09-mesh.png" /></p>
+<p><em>The structured mesh near z = 0 (Stretch r × 10): 4 quadrilaterals across the wall, each 10 mm long.</em></p>
+<p><img alt="The model tree before the solve" src="../img/cooler-gui-10-tree-before-solve.png" /></p>
+<p><em>The tree now describes the whole model.</em></p>
 </li>
 </ol>
 <h3 id="solve-and-read-the-results">Solve and read the results<a class="headerlink" href="#solve-and-read-the-results" title="Permanent link">&para;</a></h3>
@@ -557,18 +592,27 @@ changed to the annulus. So open both "New stream" dialogs before creating either
   <code>oil-cooler.tfea.h5</code>, when it is solved.</li>
 </ul>
 </li>
-<li><strong>Solve &gt; Validate</strong>, then <strong>Solve &gt; Solve</strong>.<ul>
+<li>
+<p><strong>Solve &gt; Validate</strong>, then <strong>Solve &gt; Solve</strong>.</p>
+<ul>
 <li>"Validation: no issues".</li>
 <li>The copper's temperature runs from 30.2 °C (303.35 K) at the oil inlet end to
   19.7 °C (292.82 K) at the water inlet end.</li>
 </ul>
+<p><img alt="Temperature of the copper" src="../img/cooler-gui-14-result-panel.png" /></p>
+<p><em>The copper over the whole length (Stretch r × 100). The result's panel reads "Status: current".</em></p>
 </li>
-<li><strong>Results &gt; Flow results.</strong> Select a row and press <strong>Plot</strong>.<ul>
+<li>
+<p><strong>Results &gt; Flow results.</strong> Select a row and press <strong>Plot</strong>.</p>
+<ul>
 <li>The table lists each stream: Re, regime, mean h, pressure drop, inlet and outlet
   temperatures and heat.</li>
 <li>The plot shows the fluid and wall temperature along that stream's path. The path
   coordinate s runs from the stream's own inlet, so for the water s = L − z.</li>
 </ul>
+<p><img alt="Flow results" src="../img/cooler-gui-12-flow-results.png" /></p>
+<p><img alt="Oil stream plot" src="../img/cooler-gui-13-stream-plot-oil.png" /></p>
+<p><em>The oil stream plot: the oil and the mean wall temperature along its path.</em></p>
 </li>
 </ol>
 <h3 id="the-start-up">The start-up<a class="headerlink" href="#the-start-up" title="Permanent link">&para;</a></h3>
@@ -577,7 +621,9 @@ changed to the annulus. So open both "New stream" dialogs before creating either
 <li>Do this first, so the start-up does not overwrite the steady results it starts from.</li>
 </ul>
 </li>
-<li><strong>Analysis Settings:</strong><ul>
+<li>
+<p><strong>Analysis Settings:</strong></p>
+<ul>
 <li>"Analysis type" <strong>Transient</strong>;</li>
 <li><strong>Time</strong> box: "End time" <code>120</code>;</li>
 <li><strong>Time stepping</strong> box: "Largest time step" <code>0.25</code>, and under <strong>More</strong> "Initial time
@@ -585,31 +631,51 @@ changed to the annulus. So open both "New stream" dialogs before creating either
 <li><strong>Results to store</strong> box: "Output steps" <strong>Every n-th step</strong>, "Store every n-th step"
   <code>1</code>.</li>
 </ul>
+<p><img alt="Transient settings" src="../img/cooler-gui-15-analysis-transient.png" /></p>
 </li>
-<li><strong>Initial Condition:</strong> "Kind" <strong>From a results file</strong>. Press the folder icon beside
-   "Results file" and choose <code>oil-cooler.tfea.h5</code>.<ul>
+<li>
+<p><strong>Initial Condition:</strong> "Kind" <strong>From a results file</strong>. Press the folder icon beside
+   "Results file" and choose <code>oil-cooler.tfea.h5</code>.</p>
+<ul>
 <li>Validate refuses the model if this is the file the start-up itself would write.</li>
 </ul>
+<p><img alt="Initial condition from a results file" src="../img/cooler-gui-16-initial-condition.png" /></p>
 </li>
-<li><strong>Oil stream, Inlet temperature:</strong> mode <strong>Table</strong>, "As a function of" <strong>time (t)</strong>,
-   <strong>hold ends</strong>, rows <code>0, 350</code> and <code>1, 370</code>.<ul>
+<li>
+<p><strong>Oil stream, Inlet temperature:</strong> mode <strong>Table</strong>, "As a function of" <strong>time (t)</strong>,
+   <strong>hold ends</strong>, rows <code>0, 350</code> and <code>1, 370</code>.</p>
+<ul>
 <li>The rise over 1 s, then held.</li>
 </ul>
+<p><img alt="Oil inlet temperature table" src="../img/cooler-gui-17-oil-inlet-table.png" /></p>
 </li>
-<li><strong>Solve &gt; Solve.</strong><ul>
-<li>"Solve finished at t = 120 s: 485 stored step(s)".</li>
+<li>
+<p><strong>Solve &gt; Solve.</strong></p>
+<ul>
+<li>"Solve finished at t = 120 s: 485 stored step(s)", followed by the results file's
+  path.</li>
 <li>At 120 s the copper is 34.6 °C (307.77 K) at the oil inlet end.</li>
 </ul>
+<p><img alt="The copper at 120 s" src="../img/cooler-gui-18b-result-panel-end.png" /></p>
+<p><em>The copper at the end of the start-up (Stretch r × 100).</em></p>
 </li>
-<li><strong>Results &gt; Nodal history...</strong>, click a node at mid-length, press <strong>Use nodes</strong>, then
-   <strong>Plot</strong>.<ul>
+<li>
+<p><strong>Results &gt; Nodal history...</strong>, click a node at mid-length, press <strong>Use nodes</strong>, then
+   <strong>Plot</strong>.</p>
+<ul>
 <li>The chart shows the node's temperature against time; the node is marked in the view
   with its number.</li>
 </ul>
+<p><img alt="Nodal history at mid-length" src="../img/cooler-gui-18-nodal-history.png" /></p>
+<p><em>The copper on the oil face at mid-length (z = 1 m) warms by 2.5 K.</em></p>
 </li>
-<li><strong>Results &gt; Energy balance.</strong><ul>
+<li>
+<p><strong>Results &gt; Energy balance.</strong></p>
+<ul>
 <li>It lists the heat flows of every step.</li>
 </ul>
+<p><img alt="Energy balance" src="../img/cooler-gui-19-energy-balance.png" /></p>
+<p><em>Heat in from the oil, heat out to the water, and the rate stored in the copper.</em></p>
 </li>
 </ol>
 <h2 id="running-the-example">Running the example<a class="headerlink" href="#running-the-example" title="Permanent link">&para;</a></h2>
