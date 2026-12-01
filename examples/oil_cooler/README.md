@@ -204,9 +204,8 @@ click on a picked one removes it), type a
 name and press **Create selection** (in a list too); Enter confirms and Esc
 cancels.
 
-*The screenshots below were taken with the window before its second review (2026-11). The
-panels have been redesigned since, so wording and layout in the pictures of panels differ
-from the steps; the steps are current.*
+*The screenshots below are taken with the current window by
+`scripts/oil_cooler_screenshots.py`, which follows these steps and checks the numbers.*
 
 **About the screenshots of the tube.** The wall is 1.245 mm thick and 2 m long. Zoomed to
 true scale it is either invisible (the whole length) or a few elements of one color (a few
@@ -214,8 +213,8 @@ centimetres). In the window, choose **View > Stretch > Stretch r × 100** (in an
 model the axes are called r and z; use the largest factor that suits your screen) to see the
 whole tube; the view says "Stretched r × 100: not true scale" in its corner. Zoom with the
 mouse wheel and pan with the middle button as usual, and choose **View > Stretch > True
-scale** to go back. The views of the whole tube below were taken with the radial direction
-stretched through code, before the window had this menu, so they do not carry that note.
+scale** to go back. The views of the whole tube below use **Stretch r × 100**, the views
+zoomed near z = 0 **Stretch r × 10**.
 
 ### 7.1 An axisymmetric model
 
@@ -236,7 +235,7 @@ stretched through code, before the window had this menu, so they do not carry th
 
 ![Zoomed near z = 0](img/gui-03b-geometry-zoom.png)
 
-*The bottom 3 cm of the wall after zooming (radial direction stretched).*
+*The bottom 3 cm of the wall after zooming (Stretch r × 10).*
 
 ### 7.3 The two streams
 
@@ -263,7 +262,8 @@ click > Rename) to `Oil` and `Water`. Then, in each stream's panel:
    (the toolbar goes to **Boundary** by itself), click the inner face of the wall (the left
    edge, r = D_i/2) for the oil, type `oil wall` in the **Name** box and press **Create
    selection**. For the water, pick the outer face (the right edge, r = D_o/2) and name it
-   `water wall`. The selected wall is highlighted in the view.
+   `water wall`. The wall is highlighted in the view while you pick it. To see it again
+   later, press the pencil of the wall's entry; **Cancel** closes the strip unchanged.
 5. **Mass flow:** its mode box starts on the empty mode "From network" and the number box is
    disabled. Set the mode to **Constant** first, then type `0.002` for the oil and `0.003`
    for the water and press Enter. (Leaving "From network" in place makes Validate report the
@@ -277,7 +277,8 @@ click > Rename) to `Oil` and `Water`. Then, in each stream's panel:
 
 ![Oil stream panel](img/gui-05-stream-oil.png)
 
-*The oil stream's panel. The oil wall is the left face of the tube (highlighted).*
+*The oil stream's panel, with the pencil of the wall's entry pressed: the oil wall is the
+left face of the tube (highlighted).*
 
 ![Water stream panel](img/gui-06-stream-water.png)
 
@@ -319,7 +320,8 @@ tube, 4 across the wall).
 
 ![Mesh](img/gui-09-mesh.png)
 
-*The structured mesh near z = 0: 4 quadrilaterals across the wall, each 10 mm long.*
+*The structured mesh near z = 0 (Stretch r × 10): 4 quadrilaterals across the wall, each
+10 mm long.*
 
 The tree now describes the whole model:
 
@@ -333,7 +335,7 @@ The tree now describes the whole model:
 
 ![Temperature of the copper](img/gui-14-result-panel.png)
 
-*The copper's temperature over the whole length (radial direction stretched): 30.2 °C
+*The copper's temperature over the whole length (Stretch r × 100): 30.2 °C
 (303.35 K) at the oil inlet end, 19.7 °C (292.82 K) at the water inlet end. The result
 header reads "Status: current".*
 
@@ -363,7 +365,8 @@ water s = L − z; the combined plot of section 3 puts both on z.*
    start-up itself would write.
 4. **Oil stream, Inlet temperature:** mode **Table**, "As a function of" **time (t)**,
    **hold ends**, rows `0, 350` and `1, 370` (the rise over 1 s, then held).
-5. **Solve > Solve**: "Solve finished at t = 120 s: 485 stored step(s)".
+5. **Solve > Solve**: "Solve finished at t = 120 s: 485 stored step(s)", followed by the
+   results file's path.
 
 ![Transient settings](img/gui-15-analysis-transient.png)
 
@@ -373,7 +376,7 @@ water s = L − z; the combined plot of section 3 puts both on z.*
 
 ![The copper at 120 s](img/gui-18b-result-panel-end.png)
 
-*The copper at the end of the start-up (radial direction stretched): 34.6 °C (307.77 K) at
+*The copper at the end of the start-up (Stretch r × 100): 34.6 °C (307.77 K) at
 the oil inlet end.*
 
 6. **Results > Nodal history...** adds an item "Nodal history 1" and, because no node is

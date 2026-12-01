@@ -299,7 +299,10 @@ After all of them: M11.6, the release review, which depends on M11.7–M11.16.
     with their own panels and an eye toggle; warning marks in the tree.
   - The guide pages, the examples' guides and `docs/data-model.md` §13 were brought up to
     date by M11.79. The oil-cooler window screenshots (`examples/oil_cooler/img/gui-*.png`)
-    have no script and still show the earlier panels.
+    were retaken with the current window on 2026-12-01 by
+    `scripts/oil_cooler_screenshots.py` (rerun it after window changes; copy the PNGs to
+    `guide/examples/img/cooler-gui-*.png` and republish). The guide has an oil-cooler page,
+    `guide/examples/oil-cooler.md`.
   - The owner's third look (2026-11-28) gave held items 26-32, built as M11.80-M11.85: the
     mouse wheel rule (C14), clicks that add or remove while picking (no Ctrl+click) and
     "Create selection", the Isotropic/Orthotropic choice in the Material panel (replacing
